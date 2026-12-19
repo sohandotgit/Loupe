@@ -12,10 +12,15 @@ struct DiffDetail: View {
         Group {
             if model.repository == nil {
                 if model.isLoading {
-                    ProgressView()
+                    ReadingChanges()
                 } else if let message = model.errorMessage {
                     ContentUnavailableView {
-                        Label("Couldn’t Open the Repository", systemImage: "exclamationmark.triangle")
+                        Label {
+                            Text("Couldn’t Open the Repository")
+                        } icon: {
+                            Asteroid()
+                                .frame(width: 80, height: 64)
+                        }
                     } description: {
                         Text(message)
                     } actions: {
@@ -26,8 +31,8 @@ struct DiffDetail: View {
                         Label {
                             Text("No Repository Open")
                         } icon: {
-                            LoupeMark()
-                                .frame(width: 44, height: 44)
+                            WelcomeMoon()
+                                .frame(width: 120, height: 72)
                         }
                     } description: {
                         Text("Open a Git repository, or drop its folder here, to review its changes.")
@@ -38,7 +43,12 @@ struct DiffDetail: View {
                 }
             } else if let message = model.errorMessage {
                 ContentUnavailableView {
-                    Label("Couldn’t Load the Changes", systemImage: "exclamationmark.triangle")
+                    Label {
+                        Text("Couldn’t Load the Changes")
+                    } icon: {
+                        Asteroid()
+                            .frame(width: 80, height: 64)
+                    }
                 } description: {
                     Text(message)
                 } actions: {
@@ -51,18 +61,36 @@ struct DiffDetail: View {
                         get: { model.viewedFileIDs.contains(file.id) },
                         set: { model.setViewed($0, fileID: file.id) }))
             } else if let snapshot = model.snapshot, snapshot.files.isEmpty {
-                ContentUnavailableView(
-                    "No Changes",
-                    systemImage: "checkmark.circle",
-                    description: Text(
+                ContentUnavailableView {
+                    Label {
+                        Text("No Changes")
+                    } icon: {
+                        BlackHole()
+                            .frame(width: 96, height: 64)
+                    }
+                } description: {
+                    Text(
                         model.mode == .workingTree
                             ? "The working tree matches the last commit."
-                            : "This branch has no changes since it left \(model.baseBranch ?? "its base")."))
+                            : "This branch has no changes since it left \(model.baseBranch ?? "its base").")
+                }
             } else {
-                ProgressView()
+                ReadingChanges()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// A small moon in orbit while git reads the repository.
+struct ReadingChanges: View {
+    var body: some View {
+        VStack(spacing: Spacing.medium) {
+            OrbitIndicator()
+                .frame(width: 64, height: 64)
+            Text("Reading changes…")
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

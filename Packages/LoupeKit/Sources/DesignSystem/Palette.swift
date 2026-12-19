@@ -46,6 +46,18 @@ public enum Palette {
     public static let moonShade = dynamic(dark: 0x2A2A_30FF, light: 0xF7F6_F4FF)
     /// Craters drawn on a moon mark.
     public static let moonCrater = dynamic(dark: 0xA9A9_B1FF, light: 0xB9B8_B1FF)
+    /// Stars around the moon on the welcome screen.
+    public static let star = dynamic(dark: 0xC9C9_CFFF, light: 0x9A9A_A2FF)
+    /// The sun and an eclipse's corona: the agent is ready, or at work.
+    public static let sun = dynamic(dark: 0xE3C9_8FFF, light: 0xC9A5_5AFF)
+    /// The moon's disc in front of the sun during an eclipse.
+    public static let eclipse = dynamic(dark: 0x2A2A_30FF, light: 0x3A3A_40FF)
+    /// A black hole's centre.
+    public static let blackHole = dynamic(dark: 0x0E0E_10FF, light: 0x2C2C_30FF)
+    /// An asteroid's rock.
+    public static let rock = dynamic(dark: 0x4A4A_52FF, light: 0xB9B8_B2FF)
+    /// Hydrogen gas glowing faintly behind a conversation.
+    public static let gas = dynamic(dark: 0x86B7_C612, light: 0x4F95_A80F)
     /// The shadowed inner wall of a crater.
     public static let craterShadow = dynamic(dark: 0x0000_0059, light: 0x0000_0014)
     /// The lit rim of a crater, and the moon's horizon line.
