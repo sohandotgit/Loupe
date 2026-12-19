@@ -15,11 +15,12 @@ struct FileSidebar: View {
                     ForEach(group.files) { file in
                         FileRow(
                             file: file, isViewed: model.viewedFileIDs.contains(file.id),
-                            isSelected: model.selectedFileID == file.id)
-                            .tag(file.id)
-                            .contextMenu {
-                                Toggle("Viewed", isOn: viewedBinding(for: file.id))
-                            }
+                            isSelected: model.selectedFileID == file.id
+                        )
+                        .tag(file.id)
+                        .contextMenu {
+                            Toggle("Viewed", isOn: viewedBinding(for: file.id))
+                        }
                     }
                 } header: {
                     Text(group.directory.isEmpty ? "/" : group.directory)

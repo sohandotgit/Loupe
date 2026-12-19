@@ -25,7 +25,7 @@ public struct MoonPhase: View {
 }
 
 /// The lit part of a waxing moon: the right half, with the terminator bulging left past halfway.
-struct LitPart: Shape {
+nonisolated struct LitPart: Shape {
     var fraction: Double
 
     var animatableData: Double {
