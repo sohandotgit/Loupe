@@ -1,0 +1,338 @@
+/* Loupe's site uses the app's Moon palette (DesignSystem/Palette.swift): the day side in Light
+   Mode and the night side in Dark Mode, following the system. */
+
+:root {
+  --ground: #EEEDEA;
+  --surface: #FBFBFA;
+  --separator: rgb(0 0 0 / .07);
+  --well: rgb(0 0 0 / .04);
+  --text: #2C2C30;
+  --secondary: #5F5F67;
+  --tertiary: #72727A;
+  --accent: #5F6F86;
+  --addition: #3D8296;
+  --addition-bg: rgb(79 149 168 / .10);
+  --deletion: #A9694B;
+  --deletion-bg: rgb(194 125 93 / .10);
+  --moon-light: #D3D2CC;
+  --moon-shade: #F7F6F4;
+  --moon-crater: #B9B8B1;
+  --star: #9A9AA2;
+  --sun: #C9A55A;
+  --eclipse: #3A3A40;
+  --hole: #2C2C30;
+  --rock: #C6C5BF;
+  --gas: rgb(79 149 168 / .06);
+  --crater-shadow: rgb(0 0 0 / .08);
+  --crater-rim: rgb(255 255 255 / .7);
+  --limb: rgb(255 255 255 / .65);
+  --selection: rgb(95 111 134 / .10);
+  --window-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .05), 0 30px 70px -24px rgb(40 40 50 / .3);
+
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, system-ui, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Inter, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #18181B;
+    --surface: #1F1F23;
+    --separator: rgb(255 255 255 / .07);
+    --well: rgb(255 255 255 / .04);
+    --text: #DCDCE0;
+    --secondary: #A4A4AC;
+    --tertiary: #8B8B95;
+    --accent: #B9C4D6;
+    --addition: #86B7C6;
+    --addition-bg: rgb(134 183 198 / .11);
+    --deletion: #D3A38C;
+    --deletion-bg: rgb(211 163 140 / .11);
+    --moon-light: #C9C9CF;
+    --moon-shade: #2A2A30;
+    --moon-crater: #A9A9B1;
+    --star: #C9C9CF;
+    --sun: #E3C98F;
+    --eclipse: #2A2A30;
+    --hole: #0E0E10;
+    --rock: #5A5A62;
+    --gas: rgb(134 183 198 / .07);
+    --crater-shadow: rgb(0 0 0 / .35);
+    --crater-rim: rgb(255 255 255 / .06);
+    --limb: rgb(255 255 255 / .055);
+    --selection: rgb(185 196 214 / .09);
+    --window-shadow: 0 0 0 1px rgb(255 255 255 / .05), 0 30px 80px -20px rgb(0 0 0 / .6);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 17px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .9em; }
+h1, h2, h3 { font-family: var(--display); color: var(--text); margin: 0; }
+h2 { font-size: clamp(28px, 4vw, 38px); line-height: 1.15; font-weight: 600; letter-spacing: -.02em; }
+h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+p { margin: 0; }
+small { font-size: inherit; }
+
+/* SVG paint, from the palette. */
+.moon-light { fill: var(--moon-light); }
+.moon-crater, .moon-crater circle { fill: var(--moon-crater); }
+.moon-night { fill: var(--crater-shadow); }
+.hairline { stroke: var(--separator); stroke-width: .6; }
+.hairline-strong { stroke: var(--tertiary); stroke-opacity: .5; stroke-width: .6; }
+.crater-rim { fill: var(--crater-rim); }
+.crater-floor { fill: transparent; }
+.crater-shadow { fill: var(--crater-shadow); }
+.limb-stop { stop-color: var(--limb); }
+.limb-stop-clear { stop-color: var(--limb); stop-opacity: 0; }
+.rim-stop { stop-color: var(--crater-rim); }
+.rim-stop-clear { stop-color: var(--crater-rim); stop-opacity: 0; }
+.gas-stop { stop-color: var(--gas); }
+.gas-stop-clear { stop-color: var(--gas); stop-opacity: 0; }
+.accent-stop { stop-color: var(--accent); stop-opacity: .9; }
+.accent-glow { stop-color: var(--accent); stop-opacity: .35; }
+.accent-clear { stop-color: var(--accent); stop-opacity: 0; }
+.tertiary-stop { stop-color: var(--tertiary); stop-opacity: .7; }
+.tertiary-clear { stop-color: var(--tertiary); stop-opacity: 0; }
+.star, .stars { fill: var(--star); }
+.hole { fill: var(--hole); }
+.photon { stroke: var(--accent); stroke-opacity: .8; stroke-width: .8; }
+.rock { fill: var(--rock); }
+.orbit-path { stroke: var(--separator); stroke-width: 1; }
+.satellite { fill: var(--secondary); }
+.well-fill { fill: var(--well); }
+.art-line { stroke: var(--tertiary); stroke-opacity: .45; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.art-add { stroke: var(--addition); stroke-width: 2.4; stroke-linecap: round; }
+.art-del { stroke: var(--deletion); stroke-width: 2.4; stroke-linecap: round; }
+.art-dot { fill: var(--tertiary); }
+.art-dot-accent { fill: var(--accent); }
+
+/* A waxing moon: --lit from 0 (new) to 1 (full). The right half is lit; an ellipse over the middle
+   is shade before half (eating into the lit half) and light after it (adding to the dark half). */
+.phase {
+  --lit: 0;
+  --size: 11px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--moon-shade);
+  box-shadow: inset 0 0 0 .75px var(--tertiary);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.phase::before, .phase::after { content: ""; position: absolute; top: 0; bottom: 0; }
+.phase::before {
+  left: 50%; right: 0;
+  background: var(--moon-light);
+  opacity: min(1, calc(var(--lit) * 100000));
+}
+.phase::after {
+  left: 50%;
+  width: calc(max(1 - 2 * var(--lit), 2 * var(--lit) - 1) * 100%);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--moon-light) clamp(0%, calc((var(--lit) - .5) * 100000%), 100%), var(--moon-shade));
+}
+/* The outline repeats on top so the lit part never covers it. */
+.phase { isolation: isolate; }
+.phase > i { display: none; }
+.phase.added { box-shadow: inset 0 0 0 1px var(--addition); }
+.phase.gone { box-shadow: inset 0 0 0 1px var(--deletion); }
+.phase.big { --size: 44px; box-shadow: inset 0 0 0 1px var(--tertiary); }
+
+/* Agent status: sun when ready, eclipse while working, full moon when done. */
+.glyph { position: relative; display: inline-block; width: 16px; height: 16px; flex: none; vertical-align: -3px; }
+.glyph.ready { background: radial-gradient(circle, var(--sun) 0 3.2px, color-mix(in srgb, var(--sun) 35%, transparent) 3.4px, transparent 8px); }
+.glyph.working {
+  background: radial-gradient(circle, var(--eclipse) 0 5px, var(--sun) 5.1px 5.6px, color-mix(in srgb, var(--sun) 35%, transparent) 5.8px, transparent 8px);
+  animation: breathe 2.8s ease-in-out infinite;
+}
+.glyph.done { border-radius: 50%; width: 12px; height: 12px; margin: 2px; vertical-align: -1px;
+  background:
+    radial-gradient(circle at 33% 38%, var(--moon-crater) 0 1.4px, transparent 1.5px),
+    radial-gradient(circle at 67% 67%, var(--moon-crater) 0 1px, transparent 1.1px),
+    var(--moon-light);
+  box-shadow: inset 0 0 0 .6px color-mix(in srgb, var(--tertiary) 50%, transparent);
+}
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* Navigation */
+.nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1160px; margin: 0 auto; padding: 18px 28px;
+  background: color-mix(in srgb, var(--ground) 82%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+.brand-mark { width: 22px; height: 22px; }
+.nav nav { display: flex; gap: 6px; }
+.nav nav a { text-decoration: none; color: var(--secondary); font-size: 14px; padding: 10px 12px; border-radius: 8px; }
+.nav nav a:hover { color: var(--text); background: var(--well); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* Hero */
+.hero { position: relative; text-align: center; padding: 72px 24px 0; overflow: hidden; }
+.stars { position: absolute; inset: 0 0 auto; width: 100%; height: 420px; opacity: .8; pointer-events: none; }
+.eyebrow { font-size: 13px; color: var(--tertiary); letter-spacing: .01em; margin-bottom: 20px; }
+h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.04; font-weight: 600; letter-spacing: -.035em; }
+.lede { max-width: 560px; margin: 24px auto 0; color: var(--secondary); font-size: 19px; }
+
+.stage { position: relative; max-width: 1120px; margin: 64px auto 0; padding: 0 0 72px; }
+.moonrise { position: absolute; left: 50%; bottom: 0; width: max(1600px, 140vw); height: 420px; transform: translateX(-50%); pointer-events: none; }
+.moonrise svg { width: 100%; height: 100%; }
+.caption { position: relative; font-size: 13px; color: var(--tertiary); padding: 0 0 8px; margin-top: -40px; }
+
+/* The window */
+.window {
+  position: relative; margin: 0; text-align: left;
+  background: var(--ground);
+  border-radius: 14px;
+  box-shadow: var(--window-shadow);
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: 13px; line-height: 1.4;
+}
+.window-body { display: grid; grid-template-columns: 236px minmax(0, 1fr) 280px; min-height: 470px; }
+
+.w-sidebar { position: relative; padding: 14px 12px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.traffic { display: flex; gap: 8px; padding: 2px 4px 6px; }
+.traffic i { width: 12px; height: 12px; border-radius: 50%; background: var(--separator); box-shadow: inset 0 0 0 .5px var(--separator); }
+.repo { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.repo-mark { width: 24px; height: 24px; flex: none; }
+.repo b { display: block; font-weight: 500; }
+.repo small { display: block; font-size: 11.5px; color: var(--tertiary); }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 7px; background: var(--well); font-size: 11.5px; text-align: center; color: var(--secondary); }
+.segmented span { padding: 3px 0; border-radius: 5px; }
+.segmented .on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 .5px var(--separator), 0 1px 2px rgb(0 0 0 / .08); }
+.filter { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; background: var(--well); color: var(--tertiary); }
+.filter svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.progress { display: flex; align-items: center; gap: 7px; padding: 0 4px; font-size: 11.5px; color: var(--tertiary); font-variant-numeric: tabular-nums; }
+.progress .phase { --size: 12px; }
+.counts { margin-left: auto; font-variant-numeric: tabular-nums; }
+.counts em { font-style: normal; }
+.add { color: var(--addition); }
+.del { color: var(--deletion); }
+.tree { list-style: none; margin: 0; padding: 0; position: relative; z-index: 1; }
+.tree .dir { font-size: 11.5px; color: var(--tertiary); padding: 8px 6px 3px; }
+.tree .file { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 14px; border-radius: 7px; color: var(--secondary); }
+.tree .file .phase { --size: 10px; }
+.tree .selected { background: var(--selection); color: var(--text); }
+.tree .viewed { color: var(--tertiary); }
+.bar { margin-left: auto; display: flex; gap: 2px; }
+.bar i { width: 4px; height: 8px; border-radius: 1px; background: var(--well); }
+.bar .a { background: var(--addition); }
+.bar .d { background: var(--deletion); }
+.sidebar-moonrise { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 110px; }
+
+.w-diff { margin: 10px 0 10px; background: var(--surface); border-radius: 10px; box-shadow: 0 0 0 .5px var(--separator); overflow: hidden; display: flex; flex-direction: column; }
+.w-file { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-bottom: .5px solid var(--separator); }
+.w-file b { font-weight: 500; }
+.w-file > span:not(.counts) { color: var(--tertiary); font-size: 12px; }
+.hunk { font: 11.5px/1 var(--mono); color: var(--tertiary); background: var(--well); padding: 7px 14px; }
+.rows { font: 12px/20px var(--mono); padding: 4px 0 12px; }
+.row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px minmax(0, 1fr); }
+.row .n { color: var(--tertiary); text-align: right; padding-right: 10px; font-size: 11px; }
+.row .n.add { color: var(--addition); background: var(--addition-bg); }
+.row .n.del { color: var(--deletion); background: var(--deletion-bg); }
+.row code { font-size: 12px; white-space: pre; overflow: hidden; text-overflow: clip; padding-left: 4px; color: var(--text); }
+.row code:nth-of-type(1) { border-right: .5px solid var(--separator); }
+.row code.add { background: var(--addition-bg); }
+.row code.del { background: var(--deletion-bg); }
+.row code.empty { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--well) 5px 6px); }
+.row code.sel { box-shadow: inset 2px 0 0 var(--accent); }
+.rows k { color: var(--accent); }
+.rows t { color: var(--addition); }
+.rows s { text-decoration: none; color: var(--deletion); }
+.rows c { color: var(--tertiary); }
+
+.w-thread { position: relative; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.gas { position: absolute; inset: 0 0 auto; width: 100%; height: 160px; pointer-events: none; }
+.sel-chip { position: relative; align-self: flex-start; font-size: 11.5px; color: var(--accent); padding: 3px 8px; border-radius: 6px; background: var(--selection); }
+.ask { position: relative; background: var(--surface); border-radius: 10px; padding: 10px 12px; box-shadow: 0 0 0 .5px var(--separator); }
+.answer { position: relative; color: var(--secondary); }
+.answer .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tertiary); margin-bottom: 4px; }
+.answer code, .ask code { font-size: 11.5px; }
+.composer { margin-top: auto; padding: 8px 12px; border-radius: 10px; color: var(--tertiary); background: var(--well); }
+
+/* Sections */
+section:not(.hero) { max-width: 1040px; margin: 0 auto; padding: 112px 28px 0; }
+.section-lede { max-width: 620px; margin-top: 16px; color: var(--secondary); }
+
+.phases { text-align: center; }
+.phase-row { display: flex; justify-content: center; gap: 44px; margin-bottom: 36px; }
+.phase-row div { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 13px; color: var(--tertiary); }
+.phases p { max-width: 600px; margin: 18px auto 0; color: var(--secondary); }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.card { background: var(--surface); border-radius: 16px; padding: 28px; box-shadow: 0 0 0 .5px var(--separator); }
+.card-art { width: 120px; height: 64px; margin-bottom: 20px; display: block; }
+.card p { margin-top: 8px; color: var(--secondary); font-size: 16px; }
+
+.agent-list { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.agent-list li { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 .5px var(--separator); }
+.agent-list b { display: block; font-weight: 500; }
+.agent-list small { color: var(--tertiary); font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 20px; font-size: 14px; color: var(--tertiary); }
+.legend > span { display: inline-flex; align-items: center; gap: 8px; }
+
+.moment-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 36px; }
+.moment-grid figure { margin: 0; padding: 28px 16px 20px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 .5px var(--separator); text-align: center; }
+.moment-grid svg { height: 72px; width: 100%; }
+.moment-grid figcaption { margin-top: 16px; font-size: 14px; color: var(--tertiary); }
+.moment-grid figcaption b { display: block; color: var(--text); font-weight: 500; font-size: 15px; }
+.orbiter { transform-origin: 40px 40px; transform-box: view-box; animation: orbit 2.4s linear infinite; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 36px; padding-top: 28px; border-top: .5px solid var(--separator); }
+.facts p { margin-top: 8px; color: var(--secondary); font-size: 16px; }
+
+.foot { max-width: 1040px; margin: 128px auto 0; padding: 32px 28px 56px; border-top: .5px solid var(--separator); display: flex; align-items: center; gap: 20px; font-size: 14px; color: var(--tertiary); }
+.foot b { color: var(--text); font-weight: 500; }
+.foot-phases { display: flex; gap: 6px; }
+
+/* Narrow windows: the thread, then the sidebar, step aside so the diff stays readable. */
+@media (max-width: 980px) {
+  .window-body { grid-template-columns: 220px minmax(0, 1fr); }
+  .w-thread { display: none; }
+  .w-diff { margin-right: 10px; }
+  .moment-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 680px) {
+  body { font-size: 16px; }
+  .nav { padding: 12px 16px; }
+  .nav nav a { padding: 10px 8px; }
+  .hero { padding-top: 40px; }
+  .lede { font-size: 17px; }
+  .stage { margin-top: 40px; }
+  .window-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .w-sidebar { display: none; }
+  .w-diff { margin: 10px; }
+  .row { grid-template-columns: 28px minmax(0, 1fr) 28px minmax(0, 1fr); }
+  .rows, .row code { font-size: 10.5px; }
+  section:not(.hero) { padding-top: 80px; padding-left: 20px; padding-right: 20px; }
+  .pair, .agent-list, .facts { grid-template-columns: 1fr; }
+  .facts { gap: 24px; }
+  .phase-row { gap: 28px; }
+  .foot { flex-direction: column; align-items: flex-start; gap: 12px; padding-left: 20px; padding-right: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .orbiter { animation: none; transform: rotate(54deg); }
+  .glyph.working { animation: none; opacity: .8; }
+}

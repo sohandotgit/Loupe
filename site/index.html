@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loupe: a calm place to review a diff</title>
+<meta name="description" content="Loupe is a native Mac app for reviewing git changes side by side, with Claude Code, Codex or opencode answering questions about the lines you select.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EEEDEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18181B" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Loupe">
+<meta property="og:description" content="A calm place to review a diff, on your Mac.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- A crater lit from the upper left: shadow inside, lit rim outside. Used at 1×1, scaled by <use>. -->
+    <mask id="crater-shade" maskContentUnits="objectBoundingBox">
+      <circle cx=".5" cy=".5" r=".5" fill="#fff"/>
+      <circle cx=".59" cy=".61" r=".5" fill="#000"/>
+    </mask>
+    <symbol id="crater" viewBox="-6 -6 112 112" overflow="visible">
+      <circle cx="50" cy="50" r="54" class="crater-rim"/>
+      <circle cx="50" cy="50" r="50" class="crater-floor"/>
+      <circle cx="50" cy="50" r="50" class="crater-shadow" mask="url(#crater-shade)"/>
+    </symbol>
+    <symbol id="sparkle" viewBox="-10 -10 20 20">
+      <path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z"/>
+    </symbol>
+    <symbol id="mark" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="50" class="moon-light"/>
+      <g class="moon-crater">
+        <circle cx="35" cy="38" r="12"/><circle cx="64" cy="60" r="8.5"/>
+        <circle cx="46" cy="72" r="5"/><circle cx="66" cy="30" r="4"/>
+      </g>
+      <mask id="mark-night"><circle cx="50" cy="50" r="50" fill="#fff"/><circle cx="45" cy="44" r="50" fill="#000"/></mask>
+      <circle cx="50" cy="50" r="50" class="moon-night" mask="url(#mark-night)"/>
+      <circle cx="50" cy="50" r="49.7" fill="none" class="hairline"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Loupe, home">
+    <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
+    <span>Loupe</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#phases">Review</a>
+    <a href="#agents">Agents</a>
+    <a href="#moments">Details</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <svg class="stars" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <use href="#sparkle" x="128" y="96" width="14" height="14"/>
+    <use href="#sparkle" x="1036" y="62" width="10" height="10"/>
+    <use href="#sparkle" x="930" y="248" width="7" height="7"/>
+    <circle cx="300" cy="230" r="1.4"/><circle cx="214" cy="318" r="1.1"/>
+    <circle cx="880" cy="140" r="1.2"/><circle cx="1110" cy="300" r="1"/>
+    <circle cx="560" cy="40" r=".9"/><circle cx="64" cy="210" r="1"/>
+  </svg>
+
+  <p class="eyebrow">For macOS 26 · In early development</p>
+  <h1>A calm place to<br>review a diff.</h1>
+  <p class="lede">Loupe shows your git changes side by side. Select a few lines and ask Claude&nbsp;Code, Codex or opencode about them, or ask for a change.</p>
+
+  <div class="stage">
+    <div class="moonrise" aria-hidden="true">
+      <svg viewBox="0 0 1600 420" preserveAspectRatio="xMidYMin slice">
+        <defs>
+          <linearGradient id="limb-fill" x1="0" y1="160" x2="0" y2="330" gradientUnits="userSpaceOnUse">
+            <stop offset="0" class="limb-stop"/>
+            <stop offset="1" class="limb-stop-clear"/>
+          </linearGradient>
+          <linearGradient id="horizon" x1="0" y1="0" x2="1" y2="0">
+            <stop offset=".08" class="rim-stop-clear"/>
+            <stop offset=".55" class="rim-stop"/>
+            <stop offset=".92" class="rim-stop-clear"/>
+          </linearGradient>
+          <clipPath id="moon-disc"><circle cx="880" cy="2060" r="1900"/></clipPath>
+        </defs>
+        <circle cx="880" cy="2060" r="1900" fill="url(#limb-fill)"/>
+        <circle cx="880" cy="2060" r="1900" fill="none" stroke="url(#horizon)" stroke-width="1.2"/>
+        <g clip-path="url(#moon-disc)">
+          <use href="#crater" x="1222" y="196" width="18" height="18"/>
+          <use href="#crater" x="1262" y="230" width="9" height="9"/>
+          <use href="#crater" x="352" y="252" width="12" height="12"/>
+          <use href="#crater" x="300" y="300" width="7" height="7"/>
+        </g>
+      </svg>
+    </div>
+
+    <figure class="window" aria-label="The Loupe window, reviewing a branch">
+      <div class="window-body">
+        <aside class="w-sidebar">
+          <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="repo">
+            <svg class="repo-mark" aria-hidden="true"><use href="#mark"/></svg>
+            <div>
+              <b>loupe-sample</b>
+              <small>demo → master</small>
+            </div>
+          </div>
+          <div class="segmented" aria-hidden="true"><span>Uncommitted</span><span class="on">Branch</span></div>
+          <div class="filter" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>Filter files
+          </div>
+          <div class="progress">
+            <span class="phase" style="--lit:.4"></span>
+            <span>2 of 5 viewed</span>
+            <span class="counts"><em class="add">+82</em> <em class="del">−16</em></span>
+          </div>
+          <ul class="tree">
+            <li class="dir">Sources/AgentKit</li>
+            <li class="file selected"><span class="phase" style="--lit:.5"></span>AgentKind.swift<span class="bar"><i class="a"></i><i class="a"></i><i class="a"></i><i class="d"></i><i></i></span></li>
+            <li class="file"><span class="phase added"></span>AgentRunner.swift<span class="bar"><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i></span></li>
+            <li class="dir">Sources/Highlighting</li>
+            <li class="file viewed"><span class="phase" style="--lit:1"></span>Highlighting.swift<span class="bar"><i class="a"></i><i class="d"></i><i></i><i></i><i></i></span></li>
+            <li class="file viewed"><span class="phase" style="--lit:1"></span>Theme.swift<span class="bar"><i class="a"></i><i class="a"></i><i class="d"></i><i></i><i></i></span></li>
+            <li class="file"><span class="phase gone"></span>LegacyTheme.swift<span class="bar"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span></li>
+          </ul>
+          <svg class="sidebar-moonrise" viewBox="0 0 240 110" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="s-limb" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" class="limb-stop"/><stop offset=".9" class="limb-stop-clear"/>
+              </linearGradient>
+              <linearGradient id="s-horizon" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" class="rim-stop-clear"/><stop offset=".6" class="rim-stop"/><stop offset="1" class="rim-stop-clear"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="150" cy="420" rx="380" ry="360" fill="url(#s-limb)"/>
+            <ellipse cx="150" cy="420" rx="380" ry="360" fill="none" stroke="url(#s-horizon)"/>
+          </svg>
+        </aside>
+
+        <div class="w-diff" role="region" aria-label="Diff">
+          <header class="w-file">
+            <b>AgentKind.swift</b><span>Sources/AgentKit</span>
+            <span class="counts"><em class="add">+6</em> <em class="del">−1</em></span>
+          </header>
+          <div class="hunk">@@ −14,7 +14,12 @@ public enum AgentKind</div>
+          <div class="rows">
+            <div class="row"><span class="n">14</span><code>    <k>var</k> command: <t>String</t> {</code><span class="n">14</span><code>    <k>var</k> command: <t>String</t> {</code></div>
+            <div class="row"><span class="n">15</span><code>        <k>switch</k> <k>self</k> {</code><span class="n">15</span><code>        <k>switch</k> <k>self</k> {</code></div>
+            <div class="row"><span class="n">16</span><code>        <k>case</k> .claudeCode: <s>"claude"</s></code><span class="n">16</span><code>        <k>case</k> .claudeCode: <s>"claude"</s></code></div>
+            <div class="row"><span class="n">17</span><code>        <k>case</k> .codex: <s>"codex"</s></code><span class="n">17</span><code>        <k>case</k> .codex: <s>"codex"</s></code></div>
+            <div class="row"><span class="n">18</span><code>        <k>case</k> .opencode: <s>"opencode"</s></code><span class="n">18</span><code>        <k>case</k> .opencode: <s>"opencode"</s></code></div>
+            <div class="row"><span class="n">19</span><code>        }</code><span class="n">19</span><code>        }</code></div>
+            <div class="row"><span class="n">20</span><code>    }</code><span class="n">20</span><code>    }</code></div>
+            <div class="row"><span class="n"></span><code class="empty"></code><span class="n add">21</span><code class="add sel"></code></div>
+            <div class="row"><span class="n"></span><code class="empty"></code><span class="n add">22</span><code class="add sel">    <c>/// Whether the CLI is on PATH.</c></code></div>
+            <div class="row"><span class="n"></span><code class="empty"></code><span class="n add">23</span><code class="add sel">    <k>func</k> isInstalled() <k>async</k> -&gt; <t>Bool</t> {</code></div>
+            <div class="row"><span class="n del">21</span><code class="del">        <k>false</k></code><span class="n add">24</span><code class="add sel">        <k>await</k> which(command) != <k>nil</k></code></div>
+            <div class="row"><span class="n"></span><code class="empty"></code><span class="n add">25</span><code class="add sel">    }</code></div>
+            <div class="row"><span class="n">22</span><code>}</code><span class="n">26</span><code>}</code></div>
+          </div>
+        </div>
+
+        <aside class="w-thread" aria-label="Thread">
+          <svg class="gas" viewBox="0 0 300 160" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="gas-a"><stop offset="0" class="gas-stop"/><stop offset="1" class="gas-stop-clear"/></radialGradient>
+            </defs>
+            <ellipse cx="110" cy="20" rx="190" ry="110" fill="url(#gas-a)"/>
+          </svg>
+          <div class="sel-chip">Lines 21–25</div>
+          <p class="ask">Could <code>which</code> block if the PATH is on a slow network drive?</p>
+          <div class="answer">
+            <div class="who"><span class="glyph done" aria-hidden="true"></span>Claude Code</div>
+            <p>It can. <code>which</code> runs a process and waits on it, so a stalled mount would hold this task. It's async, so the window stays responsive, but a timeout of a second or two would keep the check from hanging.</p>
+          </div>
+          <div class="composer" aria-hidden="true">Ask about these lines…</div>
+        </aside>
+      </div>
+    </figure>
+  </div>
+  <p class="caption">The diff view and sidebar are in the app today. Agent threads, on the right, are being built now.</p>
+</section>
+
+<section class="phases" id="phases">
+  <div class="phase-row" aria-hidden="true">
+    <div><span class="phase big new"></span><small>New</small></div>
+    <div><span class="phase big" style="--lit:.5"></span><small>Opened</small></div>
+    <div><span class="phase big" style="--lit:1"></span><small>Viewed</small></div>
+  </div>
+  <h2>Every file waxes as you read it.</h2>
+  <p>Each changed file wears a small moon. It starts new, turns half when you open it, and is full once you've marked it viewed. The moon at the top of the list fills as the whole review does, so you always know how much is left without counting.</p>
+</section>
+
+<section class="pair">
+  <div class="card">
+    <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
+      <rect x="8" y="10" width="48" height="44" rx="6" class="well-fill"/>
+      <rect x="64" y="10" width="48" height="44" rx="6" class="well-fill"/>
+      <g class="art-line"><path d="M16 22h28M16 30h20M16 46h24"/><path d="M72 22h28M72 30h20M72 46h24"/></g>
+      <path d="M16 38h30" class="art-del"/><path d="M72 38h34" class="art-add"/>
+    </svg>
+    <h3>What you haven't committed</h3>
+    <p>Open a repository and see every change in your working tree, untracked files included. Loupe keeps up as you save, and leaves the files you've already read alone.</p>
+  </div>
+  <div class="card">
+    <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
+      <g class="art-line"><path d="M14 44h92"/><path d="M38 44c10 0 14-22 30-22h38"/></g>
+      <circle cx="14" cy="44" r="3.5" class="art-dot"/><circle cx="106" cy="44" r="3.5" class="art-dot"/>
+      <circle cx="106" cy="22" r="3.5" class="art-dot-accent"/>
+    </svg>
+    <h3>Or a branch against its target</h3>
+    <p>Switch to Branch and pick what it merges into. You'll see the same diff a pull request would, along with the commits since the two parted.</p>
+  </div>
+</section>
+
+<section class="agents" id="agents">
+  <h2>Ask the agent you already use.</h2>
+  <p class="section-lede">Select lines in the diff and type a question, or ask for a change. Loupe hands the lines to the coding agent you picked when you first opened it, running the command-line tool already on your Mac and signed in as you. Changes come back as a diff you accept or reject.</p>
+  <ul class="agent-list">
+    <li><span class="glyph ready" aria-hidden="true"></span><div><b>Claude Code</b><small><code>claude</code></small></div></li>
+    <li><span class="glyph ready" aria-hidden="true"></span><div><b>Codex</b><small><code>codex</code></small></div></li>
+    <li><span class="glyph ready" aria-hidden="true"></span><div><b>opencode</b><small><code>opencode</code></small></div></li>
+  </ul>
+  <div class="legend">
+    <span><span class="glyph ready" aria-hidden="true"></span>Sun: ready</span>
+    <span><span class="glyph working" aria-hidden="true"></span>Eclipse: at work</span>
+    <span><span class="glyph done" aria-hidden="true"></span>Full moon: answered</span>
+  </div>
+</section>
+
+<section class="moments" id="moments">
+  <h2>Space only where something happens.</h2>
+  <p class="section-lede">Most of Loupe is plain grey, like the moon's surface. A small picture appears only when the app has something to tell you.</p>
+  <div class="moment-grid">
+    <figure>
+      <svg viewBox="0 0 120 72" aria-hidden="true">
+        <circle cx="60" cy="38" r="22" class="moon-light"/>
+        <g class="moon-crater"><circle cx="53" cy="32" r="5"/><circle cx="67" cy="44" r="3.6"/><circle cx="58" cy="50" r="2"/></g>
+        <mask id="welcome-night"><circle cx="60" cy="38" r="22" fill="#fff"/><circle cx="58" cy="36" r="22" fill="#000"/></mask>
+        <circle cx="60" cy="38" r="22" class="moon-night" mask="url(#welcome-night)"/>
+        <g class="star"><use href="#sparkle" x="9.5" y="18" width="9" height="9"/><use href="#sparkle" x="100.7" y="12" width="6.6" height="6.6"/>
+        <circle cx="98" cy="54" r="1.2"/><circle cx="24" cy="58" r="1"/><circle cx="36" cy="8" r=".9"/></g>
+      </svg>
+      <figcaption><b>Welcome</b>Open a repository</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="26" fill="none" class="orbit-path"/>
+        <circle cx="40" cy="40" r="7" class="moon-light"/>
+        <circle cx="38" cy="38" r="1.6" class="moon-crater"/>
+        <circle cx="40" cy="40" r="7" fill="none" class="hairline-strong"/>
+        <g class="orbiter"><circle cx="40" cy="14" r="3.2" class="satellite"/></g>
+      </svg>
+      <figcaption><b>Orbit</b>Reading the repository</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 96 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="disk" x1="10" y1="0" x2="86" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0" class="accent-clear"/><stop offset=".5" class="accent-stop"/><stop offset="1" class="accent-clear"/>
+          </linearGradient>
+          <radialGradient id="bend"><stop offset=".6" class="accent-glow"/><stop offset="1" class="accent-clear"/></radialGradient>
+        </defs>
+        <g transform="rotate(-8 48 32)">
+          <path d="M10 32a38 6 0 0 1 76 0" fill="none" stroke="url(#disk)" stroke-width="1"/>
+          <circle cx="48" cy="32" r="22" fill="url(#bend)"/>
+          <circle cx="48" cy="32" r="13" class="hole"/>
+          <circle cx="48" cy="32" r="13.6" fill="none" class="photon"/>
+          <path d="M86 32a38 6 0 0 1-76 0" fill="none" stroke="url(#disk)" stroke-width="1.4"/>
+        </g>
+      </svg>
+      <figcaption><b>Black hole</b>Nothing left to review</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 80 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="trail" x1="2" y1="2" x2="22" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0" class="tertiary-clear"/><stop offset="1" class="tertiary-stop"/>
+          </linearGradient>
+          <clipPath id="rock-clip"><path id="rock" d="M22 26C25 16 36 11 47 14 57 16 64 23 63 33 62 42 56 50 45 51 36 52 28 49 24 43 21 38 20 32 22 26Z"/></clipPath>
+          <mask id="rock-night"><rect width="80" height="64" fill="#fff"/><use href="#rock" transform="translate(-3 -3)" fill="#000"/></mask>
+        </defs>
+        <use href="#rock" class="rock"/>
+        <g clip-path="url(#rock-clip)">
+          <rect width="80" height="64" class="crater-shadow" mask="url(#rock-night)"/>
+          <use href="#crater" x="30" y="24" width="8" height="8"/>
+          <use href="#crater" x="45" y="35" width="6" height="6"/>
+          <use href="#crater" x="48.2" y="22.2" width="3.6" height="3.6"/>
+        </g>
+        <path d="M2 6 18 18M6 20l10 6M12 2l14 11" stroke="url(#trail)" stroke-linecap="round" fill="none"/>
+      </svg>
+      <figcaption><b>Asteroid</b>Something went wrong</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="native">
+  <h2>Made the way Mac apps are made.</h2>
+  <div class="facts">
+    <div><h3>Native, top to bottom</h3><p>SwiftUI and AppKit with the system's Liquid Glass. No web views, no imitation controls.</p></div>
+    <div><h3>Smooth on large diffs</h3><p>Diff rows are drawn directly with Core Text. Git, parsing and highlighting run off the main thread.</p></div>
+    <div><h3>Day and night</h3><p>Loupe follows your Mac's appearance: the moon's night side in Dark Mode, its day side in Light Mode. So does this page.</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-phases" aria-hidden="true">
+    <span class="phase new"></span><span class="phase" style="--lit:.25"></span><span class="phase" style="--lit:.5"></span><span class="phase" style="--lit:.75"></span><span class="phase" style="--lit:1"></span>
+  </div>
+  <p><b>Loupe</b> · A git diff reviewer for macOS 26. In early development.</p>
+</footer>
+
+</body>
+</html>
