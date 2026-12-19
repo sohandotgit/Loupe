@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Loupe's mark: a full moon with a few craters.
+/// Loupe's mark: a nearly full moon with a few craters, lit from the upper left.
 public struct LoupeMark: View {
     public init() {}
 
@@ -19,6 +19,12 @@ public struct LoupeMark: View {
             for (x, y, radius) in [(0.35, 0.38, 0.12), (0.64, 0.6, 0.085), (0.46, 0.72, 0.05), (0.66, 0.3, 0.04)] {
                 context.fill(circle(x, y, radius), with: .color(crater))
             }
+            // A thin night side on the lower right, so the moon has a light source like the craters below.
+            var night = context
+            night.clip(to: circle(0.5, 0.5, 0.5))
+            night.clip(to: circle(0.45, 0.44, 0.5), options: .inverse)
+            night.fill(circle(0.5, 0.5, 0.5), with: .color(Color(nsColor: Palette.craterShadow)))
+            context.stroke(circle(0.5, 0.5, 0.5), with: .color(Color(nsColor: Palette.separator)), lineWidth: 0.5)
         }
         .accessibilityHidden(true)
     }

@@ -41,15 +41,18 @@ public enum Palette {
     // MARK: Moon
 
     /// The sunlit part of a moon mark.
-    public static let moonLight = dynamic(dark: 0xC9C9_CFFF, light: 0xDCDB_D6FF)
+    public static let moonLight = dynamic(dark: 0xC9C9_CFFF, light: 0xD3D2_CCFF)
     /// The dark part of a moon mark, and its outline.
     public static let moonShade = dynamic(dark: 0x2A2A_30FF, light: 0xF7F6_F4FF)
     /// Craters drawn on a moon mark.
-    public static let moonCrater = dynamic(dark: 0xA9A9_B1FF, light: 0xC4C3_BDFF)
-    /// The shadowed inner wall of a crater pressed into the ground.
+    public static let moonCrater = dynamic(dark: 0xA9A9_B1FF, light: 0xB9B8_B1FF)
+    /// The shadowed inner wall of a crater.
     public static let craterShadow = dynamic(dark: 0x0000_0059, light: 0x0000_0014)
-    /// The lit rim of a crater pressed into the ground.
+    /// The lit rim of a crater, and the moon's horizon line.
     public static let craterRim = dynamic(dark: 0xFFFF_FF0F, light: 0xFFFF_FFB3)
+
+    /// The lit edge of a large moon rising behind the sidebar.
+    public static let moonLimb = dynamic(dark: 0xFFFF_FF0E, light: 0xFFFF_FFA6)
 
     /// Builds a colour from two `0xRRGGBBAA` values that follows the current appearance.
     nonisolated static func dynamic(dark: UInt32, light: UInt32) -> NSColor {

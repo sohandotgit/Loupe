@@ -32,9 +32,9 @@ struct FileSidebar: View {
         }
         .scrollContentBackground(.hidden)
         .background(alignment: .bottomLeading) {
-            // The one texture in the app: a few craters low in the sidebar, under the files.
+            // The one texture in the app: a moon rising low in the sidebar, under the files.
             CraterField()
-                .frame(width: 260, height: 240)
+                .frame(height: 140)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if model.repository != nil { header }
