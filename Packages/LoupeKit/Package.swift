@@ -84,5 +84,15 @@ let package = Package(
         .testTarget(name: "DiffModelTests", dependencies: ["DiffModel"], swiftSettings: strictSettings),
         .testTarget(name: "GitKitTests", dependencies: ["GitKit", "DiffModel"], swiftSettings: strictSettings),
         .testTarget(name: "AgentKitTests", dependencies: ["AgentKit"], swiftSettings: strictSettings),
+        .testTarget(
+            name: "DiffTextViewTests",
+            dependencies: ["DiffTextView", "DiffModel"],
+            swiftSettings: strictSettings
+        ),
+        .testTarget(
+            name: "DiffFeatureTests",
+            dependencies: ["DiffFeature", "DiffModel", "GitKit"],
+            swiftSettings: strictSettings
+        ),
     ]
 )
