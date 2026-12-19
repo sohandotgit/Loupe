@@ -12,25 +12,27 @@ public struct DiffScreen: View {
     private let model: DiffScreenModel
     @State private var isInspectorPresented = true
     @State private var isImporterPresented = false
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     public init(model: DiffScreenModel) {
         self.model = model
     }
 
     public var body: some View {
-        NavigationSplitView {
-            FileSidebar(model: model)
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            FileSidebar(model: model, openRepository: { isImporterPresented = true })
                 .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 380)
         } detail: {
             DiffDetail(model: model, openRepository: { isImporterPresented = true })
-                .background(HorizonBackground())
+                .background(LunarBackground())
         }
         .inspector(isPresented: $isInspectorPresented) {
             ThreadInspector()
                 .inspectorColumnWidth(min: 260, ideal: 320, max: 440)
         }
         .navigationTitle(model.title)
-        .navigationSubtitle(model.subtitle)
+        // The sidebar's header names the branches; the toolbar repeats them only while it's hidden.
+        .navigationSubtitle(columnVisibility == .detailOnly ? model.subtitle : "")
         .toolbar { toolbar }
         .tint(Color(nsColor: Palette.accent))
         .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.folder]) { result in

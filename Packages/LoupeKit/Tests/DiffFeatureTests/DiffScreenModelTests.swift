@@ -50,6 +50,46 @@ struct DiffScreenModelTests {
         #expect(model.document?.id == before.id)
     }
 
+    @Test func viewedFilesStayViewedUntilTheirDiffChanges() async throws {
+        let git = FakeGitService()
+        let model = DiffScreenModel(git: git)
+        model.open(FakeGitService.root)
+        await model.waitForLoad()
+
+        model.setViewed(true, fileID: "a.txt")
+        model.setViewed(true, fileID: "b.txt")
+        #expect(model.viewedCount == 2)
+
+        await git.setContents("changed\n", for: "b.txt")
+        model.refresh()
+        await model.waitForLoad()
+
+        #expect(model.viewedFileIDs == ["a.txt"])
+    }
+
+    @Test func filtersAndGroupsFiles() async throws {
+        let model = DiffScreenModel(git: FakeGitService(paths: ["Sources/b.swift", "README.md", "Sources/a.swift"]))
+        model.open(FakeGitService.root)
+        await model.waitForLoad()
+
+        #expect(model.fileGroups.map(\.directory) == ["", "Sources"])
+        model.filterText = "srca"
+        #expect(model.filteredFiles.map(\.path) == ["Sources/a.swift"])
+    }
+
+    @Test(arguments: [
+        (0, 0, 0, 0),
+        (2, 1, 2, 1),
+        (100, 0, 5, 0),
+        (1, 99, 1, 4),
+        (60, 40, 3, 2),
+    ])
+    func changeBarSplitsFiveBlocks(additions: Int, deletions: Int, added: Int, removed: Int) {
+        let blocks = ChangeBar.blocks(additions: additions, deletions: deletions)
+        #expect(blocks.added == added)
+        #expect(blocks.removed == removed)
+    }
+
     @Test func showsGitErrors() async throws {
         let model = DiffScreenModel(git: FakeGitService(failure: .notARepository(path: "/tmp/elsewhere")))
         model.open(URL(fileURLWithPath: "/tmp/elsewhere"))
@@ -65,10 +105,16 @@ private actor FakeGitService: GitServicing {
     static let root = URL(fileURLWithPath: "/tmp/orbit")
 
     private let failure: GitError?
+    private var contents: [String: String]
     private(set) var requestedSources: [DiffSource] = []
 
-    init(failure: GitError? = nil) {
+    init(failure: GitError? = nil, paths: [String] = ["a.txt", "b.txt"]) {
         self.failure = failure
+        contents = Dictionary(uniqueKeysWithValues: paths.map { ($0, "hello\n") })
+    }
+
+    func setContents(_ text: String, for path: String) {
+        contents[path] = text
     }
 
     func openRepository(at url: URL) async throws(GitError) -> Repository {
@@ -82,7 +128,9 @@ private actor FakeGitService: GitServicing {
 
     func snapshot(of source: DiffSource, in _: Repository) async throws(GitError) -> DiffSnapshot {
         requestedSources.append(source)
-        let files = ["a.txt", "b.txt"].map { FileDiff.untracked(path: $0, data: Data("hello\n".utf8)) }
+        let files = contents.keys.sorted().map { path in
+            FileDiff.untracked(path: path, data: Data((contents[path] ?? "").utf8))
+        }
         return DiffSnapshot(source: source, files: files)
     }
 }

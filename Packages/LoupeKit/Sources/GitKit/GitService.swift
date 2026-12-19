@@ -69,10 +69,16 @@ public actor GitService: GitServicing {
         case .branch(let head, let base):
             let diff = try await git(DiffCommand(source: source).arguments, in: repository)
             let count = try await git(["rev-list", "--count", "\(base)..\(head)", "--"], in: repository)
+            let log = try await git(
+                [
+                    "log", "--no-color", "--format=%H%x00%s", "--max-count=\(DiffSnapshot.maximumListedCommits)",
+                    "--end-of-options", "\(base)..\(head)", "--",
+                ], in: repository)
             return DiffSnapshot(
                 source: source,
                 files: parser.parse(diff.stdout).sorted { $0.path < $1.path },
-                commitCount: Int(count.text.trimmingCharacters(in: .whitespacesAndNewlines)))
+                commitCount: Int(count.text.trimmingCharacters(in: .whitespacesAndNewlines)),
+                commits: CommitSummary.parse(log: log.text))
         }
     }
 
