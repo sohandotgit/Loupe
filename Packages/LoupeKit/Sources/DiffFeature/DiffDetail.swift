@@ -40,7 +40,11 @@ struct DiffDetail: View {
                     Button("Try Again", action: model.refresh)
                 }
             } else if let file = model.selectedFile {
-                FileCard(file: file, document: model.document)
+                FileCard(
+                    file: file, document: model.document,
+                    isViewed: Binding(
+                        get: { model.viewedFileIDs.contains(file.id) },
+                        set: { model.setViewed($0, fileID: file.id) }))
             } else if let snapshot = model.snapshot, snapshot.files.isEmpty {
                 ContentUnavailableView(
                     "No Changes",
@@ -61,6 +65,7 @@ struct DiffDetail: View {
 struct FileCard: View {
     let file: FileDiff
     let document: SideBySideDocument?
+    @Binding var isViewed: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -95,6 +100,10 @@ struct FileCard: View {
             }
             Spacer(minLength: Spacing.small)
             LineCounts(file: file)
+            Toggle("Viewed", isOn: $isViewed)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .help("Mark this file as reviewed")
         }
         .padding(.horizontal, Spacing.large)
         .frame(height: 44)

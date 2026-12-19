@@ -2,90 +2,244 @@ import DesignSystem
 import DiffModel
 import SwiftUI
 
-/// The left column: what to compare, then the changed files.
+/// The left column: the repository, what it's compared with, review progress, and the changed files by folder.
 struct FileSidebar: View {
     let model: DiffScreenModel
+    let openRepository: () -> Void
+    @State private var collapsedFolders: Set<String> = []
 
     var body: some View {
         List(selection: Binding(get: { model.selectedFileID }, set: { model.select(fileID: $0) })) {
-            ForEach(model.snapshot?.files ?? []) { file in
-                FileRow(file: file)
-                    .tag(file.id)
+            ForEach(model.fileGroups) { group in
+                Section(isExpanded: expansion(of: group.directory)) {
+                    ForEach(group.files) { file in
+                        FileRow(file: file, isViewed: model.viewedFileIDs.contains(file.id))
+                            .tag(file.id)
+                            .contextMenu {
+                                Toggle("Viewed", isOn: viewedBinding(for: file.id))
+                            }
+                    }
+                } header: {
+                    Text(group.directory.isEmpty ? "/" : group.directory)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                        .help(group.directory)
+                }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if model.repository != nil { comparisonControls }
+            if model.repository != nil { header }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let snapshot = model.snapshot { summary(of: snapshot) }
+            if let snapshot = model.snapshot, let count = snapshot.commitCount {
+                CommitsRow(count: count, commits: snapshot.commits, base: model.baseBranch ?? "")
+            }
         }
     }
 
-    private var comparisonControls: some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            RepositoryMenu(model: model, openRepository: openRepository)
             Picker("Changes", selection: Binding(get: { model.mode }, set: { model.select(mode: $0) })) {
                 ForEach(DiffScreenModel.Mode.allCases) { mode in
                     Text(mode.title).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
+            .controlSize(.small)
             .labelsHidden()
+            FilterField("Filter files", text: Binding(get: { model.filterText }, set: { model.filterText = $0 }))
+            if let snapshot = model.snapshot, !snapshot.files.isEmpty {
+                ReviewProgress(
+                    viewed: model.viewedCount, total: snapshot.files.count,
+                    additions: snapshot.additions, deletions: snapshot.deletions)
+            }
+        }
+        .padding(.horizontal, Spacing.medium)
+        .padding(.top, Spacing.xSmall)
+        .padding(.bottom, Spacing.medium)
+    }
 
+    private func expansion(of directory: String) -> Binding<Bool> {
+        Binding(
+            get: { !collapsedFolders.contains(directory) },
+            set: { isExpanded in
+                if isExpanded { collapsedFolders.remove(directory) } else { collapsedFolders.insert(directory) }
+            })
+    }
+
+    private func viewedBinding(for fileID: FileDiff.ID) -> Binding<Bool> {
+        Binding(
+            get: { model.viewedFileIDs.contains(fileID) },
+            set: { model.setViewed($0, fileID: fileID) })
+    }
+}
+
+/// The repository name and what it's compared with; opens another repository or changes the base.
+struct RepositoryMenu: View {
+    let model: DiffScreenModel
+    let openRepository: () -> Void
+
+    var body: some View {
+        Menu {
+            Button("Open Another Repository…", action: openRepository)
             if model.mode == .branch, !model.baseOptions.isEmpty {
                 Picker(
-                    "Into", selection: Binding(get: { model.baseBranch }, set: { model.select(baseBranch: $0) })
+                    "Compare With",
+                    selection: Binding(get: { model.baseBranch }, set: { model.select(baseBranch: $0) })
                 ) {
                     ForEach(model.baseOptions, id: \.self) { branch in
                         Text(branch).tag(Optional(branch))
                     }
                 }
-                .help("The branch these changes would merge into")
             }
+        } label: {
+            HStack(spacing: Spacing.small) {
+                Text(model.title.prefix(1).uppercased())
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 26, height: 26)
+                    .background(Color(nsColor: Palette.well), in: .rect(cornerRadius: 7))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(model.title)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                    Text(comparison)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: Spacing.xSmall)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
         }
-        .padding(.horizontal, Spacing.medium)
-        .padding(.vertical, Spacing.small)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .help("Open another repository or choose what to compare with")
     }
 
-    private func summary(of snapshot: DiffSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xxSmall) {
-            Text(snapshot.files.count == 1 ? "1 file changed" : "\(snapshot.files.count) files changed")
-            if let commits = snapshot.commitCount {
-                Text(commits == 1 ? "1 commit since the merge base" : "\(commits) commits since the merge base")
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.large)
-        .padding(.vertical, Spacing.medium)
+    private var comparison: String {
+        let head = model.currentBranch ?? "detached HEAD"
+        guard model.mode == .branch, let base = model.baseBranch else { return head }
+        return "\(head) → \(base)"
     }
 }
 
-/// One changed file in the sidebar.
+/// "2 of 5 viewed", the total change, and a thin progress bar.
+struct ReviewProgress: View {
+    let viewed: Int
+    let total: Int
+    let additions: Int
+    let deletions: Int
+
+    var body: some View {
+        VStack(spacing: Spacing.small) {
+            HStack(spacing: Spacing.xSmall) {
+                Text("\(viewed) of \(total) viewed")
+                Spacer(minLength: Spacing.xSmall)
+                Text("+\(LineCounts.compact(additions))").foregroundStyle(Color(nsColor: Palette.addition))
+                Text("−\(LineCounts.compact(deletions))").foregroundStyle(Color(nsColor: Palette.deletion))
+            }
+            .font(.system(size: 11.5).monospacedDigit())
+            .foregroundStyle(.tertiary)
+            ProgressView(value: Double(viewed), total: Double(max(total, 1)))
+                .progressViewStyle(.linear)
+                .controlSize(.mini)
+                .tint(Color(nsColor: Palette.accent))
+                .accessibilityLabel("\(viewed) of \(total) files viewed")
+        }
+    }
+}
+
+/// One changed file: status dot, name, viewed mark and change bar.
 struct FileRow: View {
     let file: FileDiff
+    let isViewed: Bool
 
     var body: some View {
         HStack(spacing: Spacing.small) {
-            Image(systemName: file.change.symbolName)
-                .foregroundStyle(.secondary)
-                .imageScale(.small)
-                .help(file.change.label)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(file.fileName)
-                    .lineLimit(1)
-                if !file.directory.isEmpty {
-                    Text(file.directory)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                }
-            }
+            StatusDot(change: file.change)
+            Text(file.fileName)
+                .font(.system(size: 13))
+                .foregroundStyle(isViewed ? .tertiary : .secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
             Spacer(minLength: Spacing.xSmall)
-            LineCounts(file: file)
+            if isViewed {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityLabel("Viewed")
+            }
+            ChangeBar(additions: file.additions, deletions: file.deletions)
         }
+        .frame(minHeight: 22)
+        .help(file.path)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A 7 pt dot: filled Sky for a new file, filled Peach for a deleted one, a ring for anything else.
+struct StatusDot: View {
+    let change: FileChange
+
+    var body: some View {
+        Group {
+            switch change {
+            case .added, .untracked, .copied:
+                Circle().fill(Color(nsColor: Palette.addition))
+            case .deleted:
+                Circle().fill(Color(nsColor: Palette.deletion))
+            case .modified, .renamed:
+                Circle().strokeBorder(Color(nsColor: Palette.tertiaryText), lineWidth: 1.2)
+            }
+        }
+        .frame(width: 7, height: 7)
+        .accessibilityLabel(change.label)
+    }
+}
+
+/// Five blocks showing the share of added and removed lines, like a pull request's file list.
+struct ChangeBar: View {
+    static let blockCount = 5
+
+    let additions: Int
+    let deletions: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<Self.blockCount, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(color(forBlock: index))
+                    .frame(width: 4, height: 8)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("\(additions) lines added, \(deletions) removed")
+    }
+
+    private func color(forBlock index: Int) -> Color {
+        let blocks = Self.blocks(additions: additions, deletions: deletions)
+        if index < blocks.added { return Color(nsColor: Palette.addition) }
+        if index < blocks.added + blocks.removed { return Color(nsColor: Palette.deletion) }
+        return Color(nsColor: Palette.well)
+    }
+
+    /// Up to five blocks, one per changed line for small changes, split by the added share.
+    static func blocks(additions: Int, deletions: Int) -> (added: Int, removed: Int) {
+        let total = additions + deletions
+        guard total > 0 else { return (0, 0) }
+        let filled = min(total, blockCount)
+        var added = Int((Double(filled) * Double(additions) / Double(total)).rounded())
+        // Never hide a side completely when it has lines.
+        if additions > 0, added == 0 { added = 1 }
+        if deletions > 0, added == filled { added = filled - 1 }
+        return (added, filled - added)
     }
 }
 
@@ -112,17 +266,6 @@ struct LineCounts: View {
 }
 
 extension FileChange {
-    var symbolName: String {
-        switch self {
-        case .added: "plus.circle"
-        case .deleted: "minus.circle"
-        case .modified: "pencil.circle"
-        case .renamed: "arrow.right.circle"
-        case .copied: "doc.on.doc"
-        case .untracked: "circle.dashed"
-        }
-    }
-
     var label: String {
         switch self {
         case .added: "Added"
