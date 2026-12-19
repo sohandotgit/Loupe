@@ -45,6 +45,9 @@
         {
           "product-name": "DiffFeature",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "GitKit",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
