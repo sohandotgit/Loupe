@@ -206,7 +206,11 @@ public final class DiffScreenModel {
     private func apply(_ loaded: DiffSnapshot) {
         errorMessage = nil
         snapshot = loaded
-        documents = [:]
+        // Keep prepared documents for files that didn't change, so a refresh after switching back
+        // to the app neither rebuilds a large file nor loses the scroll position.
+        let unchanged = loaded.files.filter { file in documents[file.id]?.file == file }
+        documents = Dictionary(
+            uniqueKeysWithValues: unchanged.compactMap { file in documents[file.id].map { (file.id, $0) } })
         if !loaded.files.contains(where: { $0.id == selectedFileID }) {
             selectedFileID = loaded.files.first?.id
         }

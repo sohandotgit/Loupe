@@ -41,11 +41,13 @@ struct DiffScreenModelTests {
         await model.waitForLoad()
 
         model.select(fileID: "b.txt")
+        let before = try #require(model.document)
         model.refresh()
         await model.waitForLoad()
 
         #expect(model.selectedFileID == "b.txt")
-        #expect(model.document?.file.id == "b.txt")
+        // The file didn't change, so its prepared document is reused rather than rebuilt.
+        #expect(model.document?.id == before.id)
     }
 
     @Test func showsGitErrors() async throws {
