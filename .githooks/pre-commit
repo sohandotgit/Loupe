@@ -1,0 +1,19 @@
+#!/bin/sh
+# Checks formatting and lint on staged Swift files. Install with `make setup`.
+set -eu
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.swift')
+[ -z "$files" ] && exit 0
+
+# shellcheck disable=SC2086
+xcrun swift-format lint --strict $files || {
+    echo "Formatting issues found. Run 'make format', stage the changes and commit again." >&2
+    exit 1
+}
+
+if command -v swiftlint > /dev/null; then
+    # shellcheck disable=SC2086
+    swiftlint lint --strict --quiet $files
+else
+    echo "warning: SwiftLint not installed, skipping lint (brew install swiftlint)" >&2
+fi
