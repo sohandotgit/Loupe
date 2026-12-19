@@ -17,7 +17,7 @@ public final class DiffScreenModel {
 
         public var title: String {
             switch self {
-            case .workingTree: "Working Tree"
+            case .workingTree: "Uncommitted"
             case .branch: "Branch"
             }
         }
@@ -36,6 +36,12 @@ public final class DiffScreenModel {
     public private(set) var errorMessage: String?
     public private(set) var selectedFileID: FileDiff.ID?
     public private(set) var document: SideBySideDocument?
+    /// Files the user marked as viewed.
+    ///
+    /// A file drops out when its diff changes.
+    public private(set) var viewedFileIDs: Set<FileDiff.ID> = []
+    /// Fuzzy filter over file paths, typed in the sidebar.
+    public var filterText = ""
 
     private let git: any GitServicing
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -92,6 +98,14 @@ public final class DiffScreenModel {
         guard baseBranch != self.baseBranch else { return }
         self.baseBranch = baseBranch
         if mode == .branch { reloadSnapshot() }
+    }
+
+    public func setViewed(_ isViewed: Bool, fileID: FileDiff.ID) {
+        if isViewed {
+            viewedFileIDs.insert(fileID)
+        } else {
+            viewedFileIDs.remove(fileID)
+        }
     }
 
     public func select(fileID: FileDiff.ID?) {
@@ -205,6 +219,10 @@ public final class DiffScreenModel {
 
     private func apply(_ loaded: DiffSnapshot) {
         errorMessage = nil
+        let previous = Dictionary(
+            (snapshot?.files ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        viewedFileIDs = Set(
+            loaded.files.filter { viewedFileIDs.contains($0.id) && previous[$0.id] == $0 }.map(\.id))
         snapshot = loaded
         // Keep prepared documents for files that didn't change, so a refresh after switching back
         // to the app neither rebuilds a large file nor loses the scroll position.

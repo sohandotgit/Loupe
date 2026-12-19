@@ -62,6 +62,7 @@ struct GitServiceTests {
         let snapshot = try await service.snapshot(of: .branch(head: "HEAD", base: "main"), in: repository)
         #expect(snapshot.files.map(\.path) == ["feature.txt"])
         #expect(snapshot.commitCount == 1)
+        #expect(snapshot.commits.map(\.subject) == ["Feature"])
     }
 
     @Test func rejectsFoldersOutsideARepository() async throws {
