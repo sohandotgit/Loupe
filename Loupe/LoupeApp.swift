@@ -11,7 +11,7 @@ struct LoupeApp: App {
         WindowGroup {
             ReviewWindow(git: git)
         }
-        .defaultSize(width: 1280, height: 800)
+        .defaultSize(width: 1440, height: 900)
     }
 }
 

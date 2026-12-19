@@ -10,8 +10,8 @@ struct DiffTextMetrics {
     let descent: CGFloat
     let lineHeight: CGFloat
     let hunkHeaderHeight: CGFloat
-    /// Width of the line-number column on each side.
-    let gutterWidth: CGFloat
+    /// Width of the line-number column on each side, sized for the longest number in the file.
+    private(set) var gutterWidth: CGFloat
     /// Space between the gutter and the text, and after the text.
     let textInset: CGFloat
 
@@ -22,8 +22,17 @@ struct DiffTextMetrics {
         descent = -font.descender
         lineHeight = (fontSize * 1.75).rounded()
         hunkHeaderHeight = (fontSize * 2.5).rounded()
-        gutterWidth = (characterWidth * 5 + 14).rounded(.up)
+        gutterWidth = 0
         textInset = 10
+        fitGutter(toDigits: 3)
+    }
+
+    /// Space between a line number and the text column.
+    var gutterPadding: CGFloat { 8 }
+
+    /// Widens or narrows the gutter so `digits`-digit line numbers fit, with room on the left.
+    mutating func fitGutter(toDigits digits: Int) {
+        gutterWidth = (characterWidth * CGFloat(max(digits, 3)) + gutterPadding * 2).rounded(.up)
     }
 
     /// Where text sits in a line of ``lineHeight``: centred on its glyph height.

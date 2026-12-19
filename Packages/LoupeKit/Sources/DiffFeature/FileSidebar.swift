@@ -96,13 +96,18 @@ struct LineCounts: View {
     var body: some View {
         HStack(spacing: Spacing.xSmall) {
             if file.additions > 0 {
-                Text("+\(file.additions)").foregroundStyle(Color(nsColor: Palette.addition))
+                Text("+\(Self.compact(file.additions))").foregroundStyle(Color(nsColor: Palette.addition))
             }
             if file.deletions > 0 {
-                Text("−\(file.deletions)").foregroundStyle(Color(nsColor: Palette.deletion))
+                Text("−\(Self.compact(file.deletions))").foregroundStyle(Color(nsColor: Palette.deletion))
             }
         }
         .font(.caption.monospacedDigit())
+    }
+
+    /// `1,234` up to five digits, then `20K`, so long file names keep their room.
+    static func compact(_ count: Int) -> String {
+        count < 10_000 ? count.formatted() : count.formatted(.number.notation(.compactName))
     }
 }
 

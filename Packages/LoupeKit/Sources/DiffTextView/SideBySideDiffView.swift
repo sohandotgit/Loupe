@@ -10,7 +10,7 @@ import DiffModel
 /// ``SideBySideLayout``, so a file of any length scrolls at the same cost. Long lines soft-wrap,
 /// and a row is as tall as its taller side, so both columns stay aligned.
 final class SideBySideDiffView: NSView {
-    private let metrics = DiffTextMetrics()
+    private var metrics = DiffTextMetrics()
     private(set) var document: SideBySideDocument?
     private var diffLayout: SideBySideLayout?
     private lazy var textAttributes: [NSAttributedString.Key: Any] = [
@@ -35,6 +35,8 @@ final class SideBySideDiffView: NSView {
     func show(_ document: SideBySideDocument) {
         self.document = document
         diffLayout = nil
+        let largestNumber = document.file.lines.reduce(0) { max($0, $1.oldNumber ?? 0, $1.newNumber ?? 0) }
+        metrics.fitGutter(toDigits: String(largestNumber).count)
         setAccessibilityLabel("Changes to \(document.file.path)")
         needsDisplay = true
     }
@@ -141,7 +143,8 @@ final class SideBySideDiffView: NSView {
         let baseline = rect.minY + metrics.baselineOffset
         if let number = isOld ? line.oldNumber : line.newNumber {
             let label = String(number)
-            let x = rect.minX + metrics.gutterWidth - 8 - CGFloat(label.count) * metrics.characterWidth
+            let x =
+                rect.minX + metrics.gutterWidth - metrics.gutterPadding - CGFloat(label.count) * metrics.characterWidth
             drawText(label, at: CGPoint(x: x, y: baseline), color: numberColor, context: context)
         }
 
