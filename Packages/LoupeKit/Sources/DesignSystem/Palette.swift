@@ -55,7 +55,7 @@ public enum Palette {
     /// A black hole's centre.
     public static let blackHole = dynamic(dark: 0x0E0E_10FF, light: 0x2C2C_30FF)
     /// An asteroid's rock.
-    public static let rock = dynamic(dark: 0x4A4A_52FF, light: 0xB9B8_B2FF)
+    public static let rock = dynamic(dark: 0x5A5A_62FF, light: 0xC6C5_BFFF)
     /// Hydrogen gas glowing faintly behind a conversation.
     public static let gas = dynamic(dark: 0x86B7_C612, light: 0x4F95_A80F)
     /// The shadowed inner wall of a crater.

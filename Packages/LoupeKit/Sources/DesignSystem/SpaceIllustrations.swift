@@ -53,6 +53,11 @@ public struct WelcomeMoon: View {
             context.fill(disc(53, 32, 5), with: .color(crater))
             context.fill(disc(67, 44, 3.6), with: .color(crater))
             context.fill(disc(58, 50, 2), with: .color(crater))
+            // A thin night side on the lower right, lit from the upper left like the sidebar's craters.
+            var night = context
+            night.clip(to: disc(60, 38, 22))
+            night.clip(to: disc(58, 36, 22), options: .inverse)
+            night.fill(disc(60, 38, 22), with: .color(Color(nsColor: Palette.craterShadow)))
             context.fill(sparkle(14, 22.5, 4.5), with: .color(star))
             context.fill(sparkle(104, 15.3, 3.3), with: .color(star))
             for (x, y, radius) in [(98.0, 54.0, 1.2), (24.0, 58.0, 1.0), (36.0, 8.0, 0.9)] {
@@ -62,24 +67,43 @@ public struct WelcomeMoon: View {
     }
 }
 
-/// Nothing left to review: a black hole with its lensed ring.
+/// Nothing left to review: a black hole, its photon ring and a thin tilted disk of light.
 public struct BlackHole: View {
     public init() {}
 
     public var body: some View {
         DesignCanvas(width: 96, height: 64) { context in
-            let ring = Color(nsColor: Palette.accent)
-            let disk = Path(ellipseIn: CGRect(x: 8, y: 24, width: 80, height: 16))
-            context.stroke(disk, with: .color(ring), lineWidth: 1.4)
-            context.stroke(disc(48, 32, 16), with: .color(ring.opacity(0.55)), lineWidth: 2.2)
-            context.fill(disc(48, 32, 14), with: .color(Color(nsColor: Palette.blackHole)))
+            let light = Color(nsColor: Palette.accent)
+            let center = CGPoint(x: 48, y: 32)
+            // The disk, tilted a little and brightest where it passes close to the hole.
+            let tilt = CGAffineTransform(translationX: center.x, y: center.y).rotated(by: -0.14)
+                .translatedBy(x: -center.x, y: -center.y)
+            let diskRect = CGRect(x: 10, y: 26, width: 76, height: 12)
+            let diskShading = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [.clear, light.opacity(0.9), .clear]),
+                startPoint: CGPoint(x: diskRect.minX, y: 0), endPoint: CGPoint(x: diskRect.maxX, y: 0))
+            var back = Path()
+            back.addArc(
+                center: center, radius: 1, startAngle: .degrees(180), endAngle: .zero, clockwise: false,
+                transform: tilt.translatedBy(x: center.x, y: center.y).scaledBy(x: 38, y: 6)
+                    .translatedBy(x: -center.x, y: -center.y))
+            context.stroke(back, with: diskShading, lineWidth: 1)
+            // A soft glow of bent light around the hole.
+            context.fill(
+                disc(center.x, center.y, 22),
+                with: .radialGradient(
+                    Gradient(stops: [
+                        .init(color: light.opacity(0.35), location: 0.6), .init(color: .clear, location: 1),
+                    ]), center: center, startRadius: 0, endRadius: 22))
+            context.fill(disc(center.x, center.y, 13), with: .color(Color(nsColor: Palette.blackHole)))
+            context.stroke(disc(center.x, center.y, 13.6), with: .color(light.opacity(0.8)), lineWidth: 0.8)
             // The near half of the disk passes in front of the hole.
             var front = Path()
             front.addArc(
-                center: CGPoint(x: 48, y: 32), radius: 1, startAngle: .zero, endAngle: .degrees(180), clockwise: false,
-                transform: CGAffineTransform(translationX: 48, y: 32).scaledBy(x: 40, y: 8)
-                    .translatedBy(x: -48, y: -32))
-            context.stroke(front, with: .color(ring), lineWidth: 1.4)
+                center: center, radius: 1, startAngle: .zero, endAngle: .degrees(180), clockwise: false,
+                transform: tilt.translatedBy(x: center.x, y: center.y).scaledBy(x: 38, y: 6)
+                    .translatedBy(x: -center.x, y: -center.y))
+            context.stroke(front, with: diskShading, lineWidth: 1.4)
         }
     }
 }
@@ -98,18 +122,34 @@ public struct Asteroid: View {
             rock.addCurve(to: CGPoint(x: 24, y: 43), control1: CGPoint(x: 36, y: 52), control2: CGPoint(x: 28, y: 49))
             rock.addCurve(to: CGPoint(x: 22, y: 26), control1: CGPoint(x: 21, y: 38), control2: CGPoint(x: 20, y: 32))
             context.fill(rock, with: .color(Color(nsColor: Palette.rock)))
-            let crater = Color(nsColor: Palette.moonCrater)
-            context.fill(disc(34, 28, 4), with: .color(crater))
-            context.fill(disc(48, 38, 3), with: .color(crater))
-            context.fill(disc(50, 24, 1.8), with: .color(crater))
+            // Craters pressed in, shadowed on the upper left like the moon's.
+            let shadow = Color(nsColor: Palette.craterShadow)
+            for (x, y, radius) in [(34.0, 28.0, 4.0), (48.0, 38.0, 3.0), (50.0, 24.0, 1.8)] {
+                var crater = context
+                crater.clip(to: disc(x, y, radius))
+                crater.clip(to: disc(x + radius * 0.25, y + radius * 0.3, radius), options: .inverse)
+                crater.fill(disc(x, y, radius), with: .color(shadow))
+            }
+            // Its night side, away from the light.
+            var night = context
+            night.clip(to: rock)
+            night.clip(to: rock.offsetBy(dx: -3, dy: -3), options: .inverse)
+            night.fill(rock, with: .color(shadow))
+            // A short trail behind it, fading out.
             var trail = Path()
-            trail.move(to: CGPoint(x: 6, y: 12))
-            trail.addLine(to: CGPoint(x: 16, y: 19))
-            trail.move(to: CGPoint(x: 4, y: 22))
-            trail.addLine(to: CGPoint(x: 12, y: 26))
+            for (start, end) in [
+                (CGPoint(x: 2, y: 6), CGPoint(x: 18, y: 18)), (CGPoint(x: 6, y: 20), CGPoint(x: 16, y: 26)),
+                (CGPoint(x: 12, y: 2), CGPoint(x: 26, y: 13)),
+            ] {
+                trail.move(to: start)
+                trail.addLine(to: end)
+            }
             context.stroke(
-                trail, with: .color(Color(nsColor: Palette.separator)),
-                style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                trail,
+                with: .linearGradient(
+                    Gradient(colors: [.clear, Color(nsColor: Palette.tertiaryText).opacity(0.7)]),
+                    startPoint: CGPoint(x: 2, y: 2), endPoint: CGPoint(x: 22, y: 20)),
+                style: StrokeStyle(lineWidth: 1, lineCap: .round))
         }
     }
 }
@@ -130,6 +170,9 @@ public struct OrbitIndicator: View {
                 context.stroke(disc(40, 40, 26), with: .color(Color(nsColor: Palette.separator)), lineWidth: 1)
                 context.fill(disc(40, 40, 7), with: .color(Color(nsColor: Palette.moonLight)))
                 context.fill(disc(38, 38, 1.6), with: .color(Color(nsColor: Palette.moonCrater)))
+                // A hairline edge so the moon holds up on the light ground.
+                context.stroke(
+                    disc(40, 40, 7), with: .color(Color(nsColor: Palette.tertiaryText).opacity(0.5)), lineWidth: 0.6)
                 let angle = turn * 2 * .pi - .pi / 2
                 context.fill(
                     disc(40 + 26 * cos(angle), 40 + 26 * sin(angle), 3.2),
@@ -163,23 +206,32 @@ public struct AgentStatusGlyph: View {
             DesignCanvas(width: 16, height: 16) { context in
                 switch state {
                 case .ready:
+                    // A small sun in a soft corona, rather than a drawn ring of rays.
                     let sun = Color(nsColor: Palette.sun)
-                    context.fill(disc(8, 8, 3.4), with: .color(sun))
-                    var rays = Path()
-                    for index in 0..<8 {
-                        let angle = Double(index) * .pi / 4
-                        rays.move(to: CGPoint(x: 8 + 5.6 * cos(angle), y: 8 + 5.6 * sin(angle)))
-                        rays.addLine(to: CGPoint(x: 8 + 7 * cos(angle), y: 8 + 7 * sin(angle)))
-                    }
-                    context.stroke(rays, with: .color(sun), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+                    context.fill(
+                        disc(8, 8, 8),
+                        with: .radialGradient(
+                            Gradient(stops: [
+                                .init(color: sun.opacity(0.35), location: 0.35), .init(color: .clear, location: 1),
+                            ]), center: CGPoint(x: 8, y: 8), startRadius: 0, endRadius: 8))
+                    context.fill(disc(8, 8, 3.2), with: .color(sun))
                 case .working:
+                    // The corona is a soft glow that breathes, with a thin bright edge at the moon's limb.
                     let opacity = reduceMotion ? 0.8 : 0.55 + 0.45 * breath
-                    context.stroke(
-                        disc(8, 8, 6.6), with: .color(Color(nsColor: Palette.sun).opacity(opacity)), lineWidth: 1.4)
+                    let sun = Color(nsColor: Palette.sun)
+                    context.fill(
+                        disc(8, 8, 8),
+                        with: .radialGradient(
+                            Gradient(stops: [
+                                .init(color: sun.opacity(0.5 * opacity), location: 0.55),
+                                .init(color: .clear, location: 1),
+                            ]), center: CGPoint(x: 8, y: 8), startRadius: 0, endRadius: 8))
+                    context.stroke(disc(8, 8, 5.2), with: .color(sun.opacity(opacity)), lineWidth: 0.6)
                     context.fill(disc(8, 8, 5), with: .color(Color(nsColor: Palette.eclipse)))
                 case .done:
                     context.fill(disc(8, 8, 6), with: .color(Color(nsColor: Palette.moonLight)))
-                    context.stroke(disc(8, 8, 6), with: .color(Color(nsColor: Palette.tertiaryText)), lineWidth: 0.8)
+                    context.stroke(
+                        disc(8, 8, 6), with: .color(Color(nsColor: Palette.tertiaryText).opacity(0.5)), lineWidth: 0.6)
                     context.fill(disc(6, 6.5, 1.4), with: .color(Color(nsColor: Palette.moonCrater)))
                     context.fill(disc(10, 10, 1), with: .color(Color(nsColor: Palette.moonCrater)))
                 }
@@ -188,7 +240,9 @@ public struct AgentStatusGlyph: View {
     }
 }
 
-/// A faint glow of hydrogen gas at the top of a conversation. Drawn once, well under ten percent.
+/// A faint glow of hydrogen gas at the top of a conversation.
+///
+/// Drawn once, well under ten percent.
 public struct HydrogenCloud: View {
     public init() {}
 
