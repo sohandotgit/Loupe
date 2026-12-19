@@ -1,0 +1,1 @@
+// SettingsFeature: the Settings window.
