@@ -23,7 +23,12 @@ struct DiffDetail: View {
                     }
                 } else {
                     ContentUnavailableView {
-                        Label("No Repository Open", systemImage: "folder")
+                        Label {
+                            Text("No Repository Open")
+                        } icon: {
+                            LoupeMark()
+                                .frame(width: 44, height: 44)
+                        }
                     } description: {
                         Text("Open a Git repository, or drop its folder here, to review its changes.")
                     } actions: {

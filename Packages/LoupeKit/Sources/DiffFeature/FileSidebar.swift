@@ -13,7 +13,9 @@ struct FileSidebar: View {
             ForEach(model.fileGroups) { group in
                 Section(isExpanded: expansion(of: group.directory)) {
                     ForEach(group.files) { file in
-                        FileRow(file: file, isViewed: model.viewedFileIDs.contains(file.id))
+                        FileRow(
+                            file: file, isViewed: model.viewedFileIDs.contains(file.id),
+                            isSelected: model.selectedFileID == file.id)
                             .tag(file.id)
                             .contextMenu {
                                 Toggle("Viewed", isOn: viewedBinding(for: file.id))
@@ -26,6 +28,12 @@ struct FileSidebar: View {
                         .help(group.directory)
                 }
             }
+        }
+        .scrollContentBackground(.hidden)
+        .background(alignment: .bottomLeading) {
+            // The one texture in the app: a few craters low in the sidebar, under the files.
+            CraterField()
+                .frame(width: 260, height: 240)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if model.repository != nil { header }
@@ -95,11 +103,8 @@ struct RepositoryMenu: View {
             }
         } label: {
             HStack(spacing: Spacing.small) {
-                Text(model.title.prefix(1).uppercased())
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 26, height: 26)
-                    .background(Color(nsColor: Palette.well), in: .rect(cornerRadius: 7))
+                LoupeMark()
+                    .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(model.title)
                         .font(.system(size: 13, weight: .medium))
@@ -130,7 +135,7 @@ struct RepositoryMenu: View {
     }
 }
 
-/// "2 of 5 viewed", the total change, and a thin progress bar.
+/// A waxing moon, "2 of 5 viewed", the total change, and a thin progress bar.
 struct ReviewProgress: View {
     let viewed: Int
     let total: Int
@@ -140,6 +145,9 @@ struct ReviewProgress: View {
     var body: some View {
         VStack(spacing: Spacing.small) {
             HStack(spacing: Spacing.xSmall) {
+                MoonPhase(Double(viewed) / Double(max(total, 1)))
+                    .frame(width: 12, height: 12)
+                    .padding(.trailing, 2)
                 Text("\(viewed) of \(total) viewed")
                 Spacer(minLength: Spacing.xSmall)
                 Text("+\(LineCounts.compact(additions))").foregroundStyle(Color(nsColor: Palette.addition))
@@ -156,51 +164,56 @@ struct ReviewProgress: View {
     }
 }
 
-/// One changed file: status dot, name, viewed mark and change bar.
+/// One changed file: its moon, name and change bar.
+///
+/// The moon is new until the file is opened, half while it's on screen and full once it's marked
+/// viewed. Its outline carries the change: Sea for a new file, Dust for a deleted one.
 struct FileRow: View {
     let file: FileDiff
     let isViewed: Bool
+    let isSelected: Bool
 
     var body: some View {
         HStack(spacing: Spacing.small) {
-            StatusDot(change: file.change)
+            FileMoon(change: file.change, fraction: isViewed ? 1 : isSelected ? 0.5 : 0)
             Text(file.fileName)
                 .font(.system(size: 13))
                 .foregroundStyle(isViewed ? .tertiary : .secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: Spacing.xSmall)
-            if isViewed {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityLabel("Viewed")
-            }
             ChangeBar(additions: file.additions, deletions: file.deletions)
         }
         .frame(minHeight: 22)
         .help(file.path)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(isViewed ? "Viewed" : "")
     }
 }
 
-/// A 7 pt dot: filled Sky for a new file, filled Peach for a deleted one, a ring for anything else.
-struct StatusDot: View {
+/// A file's review moon, outlined in its change colour.
+struct FileMoon: View {
     let change: FileChange
+    let fraction: Double
 
     var body: some View {
-        Group {
-            switch change {
-            case .added, .untracked, .copied:
-                Circle().fill(Color(nsColor: Palette.addition))
-            case .deleted:
-                Circle().fill(Color(nsColor: Palette.deletion))
-            case .modified, .renamed:
-                Circle().strokeBorder(Color(nsColor: Palette.tertiaryText), lineWidth: 1.2)
+        MoonPhase(fraction)
+            .overlay {
+                if let outline {
+                    Circle().strokeBorder(outline, lineWidth: 1.2)
+                }
             }
+            .frame(width: 10, height: 10)
+            .accessibilityElement()
+            .accessibilityLabel(change.label)
+    }
+
+    private var outline: Color? {
+        switch change {
+        case .added, .untracked, .copied: Color(nsColor: Palette.addition)
+        case .deleted: Color(nsColor: Palette.deletion)
+        case .modified, .renamed: nil
         }
-        .frame(width: 7, height: 7)
-        .accessibilityLabel(change.label)
     }
 }
 

@@ -24,7 +24,7 @@ public struct DiffScreen: View {
                 .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 380)
         } detail: {
             DiffDetail(model: model, openRepository: { isImporterPresented = true })
-                .background(HorizonBackground())
+                .background(LunarBackground())
         }
         .inspector(isPresented: $isInspectorPresented) {
             ThreadInspector()
