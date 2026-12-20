@@ -1,6 +1,10 @@
 import SwiftUI
 
-/// The edge of a large moon rising behind the bottom of the sidebar, with a few small craters on it.
+/// The edge of a large moon rising at the bottom left of the window, with a few small craters on it.
+///
+/// The horizon comes in from beyond the window's left edge, peaks under the files, and curves back
+/// down to meet the bottom of the field before its right edge, so it is never cut off by a straight
+/// edge: give the field room to finish its curve, and let the diff card cover the rest.
 ///
 /// It's the only texture in the app, so it stays low and faint: one soft curve that reads as a
 /// horizon, and craters drawn only by their light, a shadowed crescent inside and a lit rim outside.
@@ -13,12 +17,13 @@ public struct CraterField: View {
         let diameter: CGFloat
     }
 
+    /// Mostly out past the files, so none sits under the commits row; the card hides them while a diff is open.
     static let craters: [Crater] = [
-        Crater(x: 0.52, y: 54, diameter: 22),
-        Crater(x: 0.8, y: 30, diameter: 12),
-        Crater(x: 0.3, y: 20, diameter: 8),
-        Crater(x: 0.66, y: 70, diameter: 6),
-        Crater(x: 0.12, y: 44, diameter: 5),
+        Crater(x: 0.56, y: 54, diameter: 22),
+        Crater(x: 0.72, y: 30, diameter: 12),
+        Crater(x: 0.08, y: 12, diameter: 6),
+        Crater(x: 0.44, y: 64, diameter: 6),
+        Crater(x: 0.88, y: 12, diameter: 7),
     ]
 
     /// How far the moon rises into the field, in points.
@@ -35,9 +40,9 @@ public struct CraterField: View {
     }
 
     private static func draw(in context: inout GraphicsContext, size: CGSize) {
-        // Wide enough that the curve stays gentle however wide the sidebar is.
-        let radius = max(360, size.width * 1.4)
-        let center = CGPoint(x: size.width * 0.62, y: size.height + radius - rise)
+        // A gentle curve that peaks a quarter of the way in and sets again just inside the right edge.
+        let radius = size.width * 1.5
+        let center = CGPoint(x: size.width * 0.26, y: size.height + radius - rise)
         let disc = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         let moon = Path(ellipseIn: disc)
         let limb = Color(nsColor: Palette.moonLimb)
@@ -92,6 +97,6 @@ public struct CraterField: View {
 
 #Preview {
     CraterField()
-        .frame(width: 260, height: 160)
+        .frame(width: 540, height: 160)
         .background(LunarBackground())
 }

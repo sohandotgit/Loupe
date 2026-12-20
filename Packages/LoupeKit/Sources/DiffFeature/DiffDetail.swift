@@ -113,8 +113,8 @@ struct FileCard: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(Color(nsColor: Palette.separator))
         }
-        .padding([.horizontal, .bottom], Spacing.medium)
-        .padding(.top, Spacing.xSmall)
+        // The same margin on every side, so the card floats evenly on the ground.
+        .padding(Spacing.medium)
     }
 
     private var header: some View {
