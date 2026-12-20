@@ -8,6 +8,7 @@ import SwiftUI
 /// line's indentation.
 struct CodeTextView: NSViewRepresentable {
     static let font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    static let lineHeight = (font.ascender - font.descender + font.leading).rounded(.up)
 
     @Binding var text: String
     /// The file's number for the first line, so the gutter matches the diff.

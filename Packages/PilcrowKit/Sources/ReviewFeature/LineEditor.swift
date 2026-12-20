@@ -39,7 +39,7 @@ public struct LineEditorOverlay: View {
 private struct BlurredBackdrop: View {
     var body: some View {
         WithinWindowBlur()
-            .overlay(Color(nsColor: Palette.ground).opacity(0.35))
+            .overlay(Color(nsColor: Palette.ground).opacity(0.15))
             .ignoresSafeArea()
             .accessibilityHidden(true)
     }
@@ -61,6 +61,18 @@ private struct WithinWindowBlur: NSViewRepresentable {
 /// The editor card: which file and lines, the code, and Cancel and Save.
 struct LineEditor: View {
     static let maxSize = CGSize(width: 980, height: 760)
+    /// Rows of room the editor keeps below the code to write more, and the fewest it ever shows.
+    static let spareRows = 6
+    static let minimumRows = 14
+    /// Room for the header, footer and the code's insets.
+    static let chromeHeight: CGFloat = 44 + 52 + 26
+
+    /// As tall as the code plus room to grow, so one line doesn't open a page of empty space.
+    private var height: CGFloat {
+        let lineCount = review.editText.utf8.count { $0 == UInt8(ascii: "\n") } + 1
+        let rows = max(lineCount + Self.spareRows, Self.minimumRows)
+        return min(CGFloat(rows) * CodeTextView.lineHeight + Self.chromeHeight, Self.maxSize.height)
+    }
 
     @Bindable var review: ReviewModel
     let lines: EditableLines
@@ -91,7 +103,7 @@ struct LineEditor: View {
             Divider()
             footer
         }
-        .frame(maxWidth: Self.maxSize.width, maxHeight: Self.maxSize.height)
+        .frame(maxWidth: Self.maxSize.width, maxHeight: height)
         .background(Color(nsColor: Palette.surface))
         .clipShape(.rect(cornerRadius: 14))
         .overlay {
