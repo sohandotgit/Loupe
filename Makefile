@@ -1,7 +1,7 @@
 # Day-to-day commands. CI runs the same targets.
-PACKAGE := Packages/LoupeKit
-SWIFT_SOURCES := Loupe LoupeTests LoupeUITests $(PACKAGE)/Sources $(PACKAGE)/Tests $(PACKAGE)/Package.swift
-XCODEBUILD := xcodebuild -project Loupe.xcodeproj -scheme Loupe -destination 'platform=macOS'
+PACKAGE := Packages/PilcrowKit
+SWIFT_SOURCES := Pilcrow PilcrowTests PilcrowUITests $(PACKAGE)/Sources $(PACKAGE)/Tests $(PACKAGE)/Package.swift
+XCODEBUILD := xcodebuild -project Pilcrow.xcodeproj -scheme Pilcrow -destination 'platform=macOS'
 # Unsigned CI builds; local Xcode builds sign as usual.
 CI_SIGNING := CODE_SIGNING_ALLOWED=NO
 
@@ -22,7 +22,7 @@ lint: ## Run SwiftLint
 
 test: test-packages test-app
 
-test-packages: ## Build every LoupeKit module and run its tests
+test-packages: ## Build every PilcrowKit module and run its tests
 	swift test --package-path $(PACKAGE) --explicit-target-dependency-import-check error
 
 build: ## Build the app

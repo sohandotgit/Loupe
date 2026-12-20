@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Loupe.app for release and packages it as a DMG.
+# Builds Pilcrow.app for release and packages it as a DMG.
 #   Usage: scripts/release/build-dmg.sh <version> <build-number> <output-dir>
 #
 # Signing depends on the environment, so the same script serves both kinds of release:
@@ -10,7 +10,7 @@
 #     NOTARY_KEY_PATH, NOTARY_KEY_ID and NOTARY_ISSUER_ID are also set (an App Store Connect API
 #     key), the DMG is notarized and the ticket stapled, so it opens with no warning.
 #
-# Writes <output-dir>/Loupe.dmg and <output-dir>/Loupe.dmg.sha256.
+# Writes <output-dir>/Pilcrow.dmg and <output-dir>/Pilcrow.dmg.sha256.
 set -euo pipefail
 
 if [ $# -ne 3 ]; then
@@ -27,27 +27,27 @@ trap 'rm -rf "$work"' EXIT
 
 identity=${DEVELOPER_ID_IDENTITY:-}
 
-echo "Building Loupe $version ($build_number)"
+echo "Building Pilcrow $version ($build_number)"
 # Xcode never signs here: the step below signs the finished app the same way in both modes.
 set -o pipefail
 xcodebuild archive \
-    -project "$root/Loupe.xcodeproj" \
-    -scheme Loupe \
+    -project "$root/Pilcrow.xcodeproj" \
+    -scheme Pilcrow \
     -configuration Release \
     -destination 'generic/platform=macOS' \
-    -archivePath "$work/Loupe.xcarchive" \
+    -archivePath "$work/Pilcrow.xcarchive" \
     MARKETING_VERSION="$version" \
     CURRENT_PROJECT_VERSION="$build_number" \
     CODE_SIGNING_ALLOWED=NO \
     | if command -v xcbeautify > /dev/null; then xcbeautify; else cat; fi
 
-app="$work/Loupe.xcarchive/Products/Applications/Loupe.app"
+app="$work/Pilcrow.xcarchive/Products/Applications/Pilcrow.app"
 if [ ! -d "$app" ]; then
-    echo "error: the archive has no Loupe.app at $app" >&2
+    echo "error: the archive has no Pilcrow.app at $app" >&2
     exit 1
 fi
 
-echo "Architectures: $(lipo -archs "$app/Contents/MacOS/Loupe")"
+echo "Architectures: $(lipo -archs "$app/Contents/MacOS/Pilcrow")"
 
 if [ -n "$identity" ]; then
     echo "Signing with $identity"
@@ -70,13 +70,13 @@ codesign --verify --strict --deep --verbose=2 "$app"
 echo "Packaging the DMG"
 stage="$work/dmg"
 mkdir -p "$stage"
-ditto "$app" "$stage/Loupe.app"
+ditto "$app" "$stage/Pilcrow.app"
 ln -s /Applications "$stage/Applications"
 
 mkdir -p "$output_dir"
-dmg="$output_dir/Loupe.dmg"
+dmg="$output_dir/Pilcrow.dmg"
 rm -f "$dmg"
-hdiutil create -volname "Loupe" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
+hdiutil create -volname "Pilcrow" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
 
 if [ -n "$identity" ]; then
     codesign --force --sign "$identity" --timestamp "$dmg"
@@ -91,6 +91,6 @@ if [ -n "$identity" ]; then
     fi
 fi
 
-(cd "$output_dir" && shasum -a 256 Loupe.dmg > Loupe.dmg.sha256)
+(cd "$output_dir" && shasum -a 256 Pilcrow.dmg > Pilcrow.dmg.sha256)
 echo "Wrote $dmg"
-cat "$output_dir/Loupe.dmg.sha256"
+cat "$output_dir/Pilcrow.dmg.sha256"

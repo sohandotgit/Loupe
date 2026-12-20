@@ -11,7 +11,7 @@ test a hosted app test.
 
 ## Decision
 
-The app target stays thin. Everything else lives in `Packages/LoupeKit` as small library targets in
+The app target stays thin. Everything else lives in `Packages/PilcrowKit` as small library targets in
 three layers: core (Foundation only), UI, and features. A target may import only what it declares,
 from its own layer or below. SwiftPM's explicit target dependency check enforces declarations, and a
 SwiftLint rule keeps SwiftUI and AppKit out of core.
