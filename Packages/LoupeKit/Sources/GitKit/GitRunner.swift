@@ -74,6 +74,23 @@ struct GitRunner: Sendable {
         let extraEnvironment: [String: String]
         let handle: ProcessHandle
 
+        /// Writes standard input from its own thread, so a large patch can't fill the pipe while git
+        /// is still waiting for its output to be read.
+        private static func feed(_ input: Data, to pipe: Pipe, in group: DispatchGroup) {
+            let writer = pipe.fileHandleForWriting
+            #if canImport(Darwin)
+            // A write after git has exited must fail with an error, not end the app with SIGPIPE.
+            _ = fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1)
+            #endif
+            group.enter()
+            DispatchQueue.global(qos: .utility).async {
+                // Git may stop reading early, such as on a bad patch; its exit status says why.
+                try? writer.write(contentsOf: input)
+                try? writer.close()
+                group.leave()
+            }
+        }
+
         func run() -> Result<Output, GitError> {
             let process = Process()
             process.executableURL = runner.executableURL
@@ -103,22 +120,7 @@ struct GitRunner: Sendable {
                 errorData.store(errorReader.readDataToEndOfFile())
                 group.leave()
             }
-            // Feed standard input from its own thread too, so a large patch can't fill the pipe while
-            // git is still waiting for its output to be read.
-            if let stdin, let input {
-                let writer = stdin.fileHandleForWriting
-                #if canImport(Darwin)
-                // A write after git has exited must fail with an error, not end the app with SIGPIPE.
-                _ = fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1)
-                #endif
-                group.enter()
-                DispatchQueue.global(qos: .utility).async {
-                    // Git may stop reading early, such as on a bad patch; its exit status says why.
-                    try? writer.write(contentsOf: input)
-                    try? writer.close()
-                    group.leave()
-                }
-            }
+            if let stdin, let input { Self.feed(input, to: stdin, in: group) }
             let data = stdout.fileHandleForReading.readDataToEndOfFile()
             group.wait()
             process.waitUntilExit()

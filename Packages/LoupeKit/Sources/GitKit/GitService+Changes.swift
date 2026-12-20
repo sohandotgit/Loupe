@@ -89,8 +89,7 @@ extension GitService: ChangeTracking {
 
     /// A tree object of the working tree as `git add --all` would see it.
     private func workingTreeObject(in repository: Repository) async throws(GitError) -> String {
-        try await withTemporaryIndex(in: repository, copyingRealIndex: true) {
-            index async throws(GitError) -> String in
+        try await withTemporaryIndex(in: repository, copyingRealIndex: true) { index async throws(GitError) -> String in
             _ = try await git(["add", "--all", "--", "."], in: repository, environment: index)
             return try await git(["write-tree"], in: repository, environment: index).trimmedText
         }
@@ -180,18 +179,18 @@ extension GitService: ChangeTracking {
         return (trimmed.isEmpty ? "Change code from review" : trimmed) + "\n"
     }
 
-    static func paths(fromNameStatus data: Data) -> [WorkingTreeChange.Path] {
+    static func paths(fromNameStatus data: Data) -> [ChangedPath] {
         let fields = data.split(separator: 0, omittingEmptySubsequences: false).map { String(lossyUTF8: $0) }
-        var paths: [WorkingTreeChange.Path] = []
+        var paths: [ChangedPath] = []
         var index = 0
         while index + 1 < fields.count {
-            let status: WorkingTreeChange.Path.Status =
+            let status: ChangedPath.Status =
                 switch fields[index].first {
                 case "A": .added
                 case "D": .deleted
                 default: .modified
                 }
-            paths.append(WorkingTreeChange.Path(status: status, path: fields[index + 1]))
+            paths.append(ChangedPath(status: status, path: fields[index + 1]))
             index += 2
         }
         return paths

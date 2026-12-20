@@ -32,8 +32,8 @@ public struct ThreadPanel: View {
                 }
             } description: {
                 Text(
-                    "Drag in the gutter to pick lines, or select text, then ask \(review.agentName) about it or have it make a change."
-                )
+                    "Drag in the gutter to pick lines, or select text, then ask \(review.agentName) about it, "
+                        + "have it make a change, or edit it yourself.")
             }
         } else {
             ScrollView {

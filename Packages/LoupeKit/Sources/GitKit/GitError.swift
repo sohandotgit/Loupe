@@ -36,7 +36,8 @@ extension GitError: LocalizedError {
         case .commandFailed(let command, _, let message):
             message.isEmpty ? "“git \(command)” failed." : "“git \(command)” failed: \(message)"
         case .changeBuildsOnUncommittedWork:
-            "This change edits lines that aren’t committed yet, so it can’t be committed on its own. Keep it in the working tree instead."
+            "This change edits lines that aren’t committed yet, so it can’t be committed on its own. "
+                + "Keep it in the working tree instead."
         case .nothingToCommit:
             "The agent didn’t change any files, so there’s nothing to commit."
         case .couldNotRestore(let path, let reason):

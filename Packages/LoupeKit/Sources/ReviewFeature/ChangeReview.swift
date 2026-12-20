@@ -53,7 +53,8 @@ struct ChangeReview: View {
                     .disabled(busyText != nil)
             } else {
                 Text(
-                    "These edits build on lines that aren’t committed yet, so they can’t be committed on their own. Keep them to commit with the rest of your work."
+                    "These edits build on lines that aren’t committed yet, so they can’t be committed on their own. "
+                        + "Keep them to commit with the rest of your work."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)

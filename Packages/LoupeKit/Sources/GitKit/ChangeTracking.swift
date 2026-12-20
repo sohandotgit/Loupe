@@ -37,31 +37,32 @@ public struct Checkpoint: Hashable, Sendable {
     }
 }
 
-/// The difference between a checkpoint and the working tree later on.
-public struct WorkingTreeChange: Equatable, Sendable {
-    public struct Path: Hashable, Sendable {
-        public enum Status: Hashable, Sendable {
-            case added
-            case modified
-            case deleted
-        }
-
-        public let status: Status
-        public let path: String
-
-        public init(status: Status, path: String) {
-            self.status = status
-            self.path = path
-        }
+/// One path a change touched, and how.
+public struct ChangedPath: Hashable, Sendable {
+    public enum Status: Hashable, Sendable {
+        case added
+        case modified
+        case deleted
     }
 
+    public let status: Status
+    public let path: String
+
+    public init(status: Status, path: String) {
+        self.status = status
+        self.path = path
+    }
+}
+
+/// The difference between a checkpoint and the working tree later on.
+public struct WorkingTreeChange: Equatable, Sendable {
     public let checkpoint: Checkpoint
     /// The working tree when the change was read, as a tree object.
     public let tree: String
     /// The changed files, for showing.
     public let files: [FileDiff]
     /// Each changed path, for undoing.
-    public let paths: [Path]
+    public let paths: [ChangedPath]
     /// Whether the change applies to the last commit without the uncommitted work around it, so it
     /// can be committed on its own.
     public let canCommitAlone: Bool
@@ -69,7 +70,7 @@ public struct WorkingTreeChange: Equatable, Sendable {
     let patch: Data
 
     public init(
-        checkpoint: Checkpoint, tree: String, files: [FileDiff], paths: [Path], canCommitAlone: Bool,
+        checkpoint: Checkpoint, tree: String, files: [FileDiff], paths: [ChangedPath], canCommitAlone: Bool,
         patch: Data = Data()
     ) {
         self.checkpoint = checkpoint

@@ -108,7 +108,7 @@ public final class ReviewModel {
 
     // MARK: Editing by hand
 
-    /// Opens the editor under the selection with `lines`' current text.
+    /// Opens the editor under the selection, holding the text of the lines to edit.
     public func edit(_ lines: EditableLines) {
         guard selection != nil else { return }
         isComposing = false

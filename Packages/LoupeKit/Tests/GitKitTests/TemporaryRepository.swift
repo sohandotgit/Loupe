@@ -54,7 +54,7 @@ final class TemporaryRepository {
         guard process.terminationStatus == 0 else {
             throw CommandError(arguments: arguments, status: process.terminationStatus)
         }
-        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     struct CommandError: Error {
