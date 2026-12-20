@@ -25,30 +25,9 @@ struct CodeTextView: NSViewRepresentable {
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
-        let textView = SavingTextView(usingTextLayoutManager: true)
-        textView.autoresizingMask = [.width]
-        textView.isVerticallyResizable = true
-        textView.isHorizontallyResizable = false
-        textView.minSize = .zero
-        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
-        textView.textContainer?.widthTracksTextView = true
+        let textView = SavingTextView.makeCodeView()
         textView.onSave = { [coordinator = context.coordinator] in coordinator.parent.onSave() }
         scrollView.documentView = textView
-        textView.isRichText = false
-        textView.importsGraphics = false
-        textView.allowsUndo = true
-        textView.usesFindBar = true
-        textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.isAutomaticDashSubstitutionEnabled = false
-        textView.isAutomaticTextReplacementEnabled = false
-        textView.isAutomaticSpellingCorrectionEnabled = false
-        textView.isContinuousSpellCheckingEnabled = false
-        textView.isAutomaticLinkDetectionEnabled = false
-        textView.font = Self.font
-        textView.textColor = Palette.text
-        textView.insertionPointColor = Palette.accent
-        textView.drawsBackground = false
-        textView.textContainerInset = NSSize(width: 6, height: 12)
         textView.string = text
         textView.delegate = context.coordinator
 
@@ -83,6 +62,33 @@ struct CodeTextView: NSViewRepresentable {
     /// Saves on ⌘S itself, since the editor isn't a document window.
     final class SavingTextView: NSTextView {
         var onSave: () -> Void = {}
+
+        /// A text view set up for code: monospaced, wrapping to its width, with undo and Find.
+        static func makeCodeView() -> SavingTextView {
+            let textView = SavingTextView(usingTextLayoutManager: true)
+            textView.autoresizingMask = [.width]
+            textView.isVerticallyResizable = true
+            textView.isHorizontallyResizable = false
+            textView.minSize = .zero
+            textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+            textView.textContainer?.widthTracksTextView = true
+            textView.isRichText = false
+            textView.importsGraphics = false
+            textView.allowsUndo = true
+            textView.usesFindBar = true
+            textView.isAutomaticQuoteSubstitutionEnabled = false
+            textView.isAutomaticDashSubstitutionEnabled = false
+            textView.isAutomaticTextReplacementEnabled = false
+            textView.isAutomaticSpellingCorrectionEnabled = false
+            textView.isContinuousSpellCheckingEnabled = false
+            textView.isAutomaticLinkDetectionEnabled = false
+            textView.font = Self.font
+            textView.textColor = Palette.text
+            textView.insertionPointColor = Palette.accent
+            textView.drawsBackground = false
+            textView.textContainerInset = NSSize(width: 6, height: 12)
+            return textView
+        }
 
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
             let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -197,14 +203,11 @@ final class LineNumberRuler: NSRulerView {
         let text = textView.string as NSString
         var number = firstLineNumber
         var lastParagraphStart = -1
-        layoutManager.enumerateTextLayoutFragments(
-            from: layoutManager.documentRange.location, options: [.ensuresLayout]
-        ) {
-            fragment in
+        let documentStart = layoutManager.documentRange.location
+        layoutManager.enumerateTextLayoutFragments(from: documentStart, options: [.ensuresLayout]) { fragment in
             let frame = fragment.layoutFragmentFrame
             if frame.minY + origin.y > visible.maxY { return false }
-            let start = contentManager.offset(
-                from: layoutManager.documentRange.location, to: fragment.rangeInElement.location)
+            let start = contentManager.offset(from: documentStart, to: fragment.rangeInElement.location)
             // Count the lines between paragraphs, in case a fragment holds more than one.
             if lastParagraphStart >= 0 {
                 let between = NSRange(location: lastParagraphStart, length: start - lastParagraphStart)
