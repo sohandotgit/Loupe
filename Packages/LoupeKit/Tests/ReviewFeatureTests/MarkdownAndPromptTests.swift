@@ -3,6 +3,7 @@ import Testing
 
 @testable import ReviewFeature
 
+@MainActor
 struct MarkdownAndPromptTests {
     @Test func splitsBlocks() {
         let blocks = MarkdownBlock.parse(

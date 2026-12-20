@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import DesignSystem
 import DiffModel
+import GitKit
 import ReviewFeature
 import SwiftUI
 import UniformTypeIdentifiers
