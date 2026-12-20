@@ -23,7 +23,7 @@ public struct DiffScreen: View {
     @State private var isSidebarVisible = true
     /// Whether the thread shows alongside a diff.
     @State private var isInspectorPresented = true
-    /// Whether the thread was asked for while no diff is on screen. Cleared when a diff shows.
+    /// Whether the thread was asked for while no diff is on screen, until a diff shows.
     @State private var revealsThreadWithoutDiff = false
     @State private var isImporterPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
