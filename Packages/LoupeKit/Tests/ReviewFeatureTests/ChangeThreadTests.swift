@@ -41,7 +41,10 @@ struct ChangeThreadTests {
         let change = try #require(thread.changeStage.pendingChange)
         #expect(change.files.map(\.path) == ["Sources/Sync.swift"])
         #expect(thread.commitMessage == "Use exponential backoff")
-        #expect(thread.turns.first?.parts == [.tool("Read Sources/Sync.swift"), .edit("Edit Sources/Sync.swift")])
+        #expect(
+            thread.turns.first?.parts == [
+                .tool("Read Sources/Sync.swift"), .edit("Edit Sources/Sync.swift"), .text("Added backoff."),
+            ])
         let request = try #require(agent.received.first)
         #expect(request.access == .editFiles)
         #expect(request.prompt.contains("Change: Use exponential backoff"))
