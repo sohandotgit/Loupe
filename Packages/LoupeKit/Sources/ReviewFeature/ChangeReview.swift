@@ -10,7 +10,8 @@ struct ChangeReview: View {
 
     var body: some View {
         switch thread.changeStage {
-        case .none, .editing:
+        case .none, .editing, .unchanged, .committed, .kept, .reverted, .failed:
+            // Outcomes show on the turn that asked for the change.
             EmptyView()
         case .recording:
             Working(text: "Saving the files before the change…")
@@ -22,16 +23,6 @@ struct ChangeReview: View {
             pending(change, busyText: "Committing…")
         case .reverting(let change):
             pending(change, busyText: "Putting the files back…")
-        case .unchanged:
-            Outcome(text: "\(thread.agentName) didn’t change any files.", systemImage: "circle.dashed")
-        case .committed(let hash):
-            Outcome(text: "Committed \(hash)", systemImage: "checkmark.circle")
-        case .kept:
-            Outcome(text: "Kept in the working tree, uncommitted", systemImage: "tray.and.arrow.down")
-        case .reverted:
-            Outcome(text: "Rejected. The files are back as they were.", systemImage: "arrow.uturn.backward")
-        case .failed(let message):
-            Failure(message: message)
         }
     }
 
@@ -233,12 +224,29 @@ private struct Working: View {
     }
 }
 
-/// How the change ended.
-private struct Outcome: View {
-    let text: String
-    let systemImage: String
+/// How a change ended, under the turn that asked for it.
+struct ChangeOutcome: View {
+    let stage: ChangeStage
+    let agentName: String
 
     var body: some View {
+        switch stage {
+        case .unchanged:
+            outcome("\(agentName) didn’t change any files.", systemImage: "circle.dashed")
+        case .committed(let hash):
+            outcome("Committed \(hash)", systemImage: "checkmark.circle")
+        case .kept:
+            outcome("Kept in the working tree, uncommitted", systemImage: "tray.and.arrow.down")
+        case .reverted:
+            outcome("Rejected. The files are back as they were.", systemImage: "arrow.uturn.backward")
+        case .failed(let message):
+            Failure(message: message)
+        default:
+            EmptyView()
+        }
+    }
+
+    private func outcome(_ text: String, systemImage: String) -> some View {
         Label(text, systemImage: systemImage)
             .font(.caption)
             .foregroundStyle(.secondary)

@@ -67,6 +67,7 @@ struct ChangeThreadTests {
         await thread.waitForAnswer()
 
         #expect(thread.changeStage == .committed(hash: "abc1234"))
+        #expect(thread.turns.last?.changeOutcome == .committed(hash: "abc1234"))
         #expect(changes.commitMessages == ["Back off exponentially when syncing"])
         #expect(changes.committedPaths == [["Sources/Sync.swift"]])
         #expect(model.canChange)

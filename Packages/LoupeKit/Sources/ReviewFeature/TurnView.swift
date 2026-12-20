@@ -25,6 +25,9 @@ struct TurnView: View {
                 }
             }
             status
+            if let outcome = turn.changeOutcome {
+                ChangeOutcome(stage: outcome, agentName: agentName)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -26,6 +26,8 @@ public struct ReviewTurn: Identifiable, Hashable, Sendable {
     public let question: String
     public internal(set) var parts: [Part] = []
     public internal(set) var state = State.running
+    /// How the change this turn asked for ended, once it's settled.
+    public internal(set) var changeOutcome: ChangeStage?
 
     /// The answer's text so far, without the tools used along the way.
     public var answer: String {
@@ -54,7 +56,12 @@ public final class ReviewThread: Identifiable {
     public let anchor: DiffAnchor
     public private(set) var turns: [ReviewTurn] = []
     /// Where the change is, in a change thread.
-    public internal(set) var changeStage = ChangeStage.none
+    public internal(set) var changeStage = ChangeStage.none {
+        didSet {
+            // Each settled change stays on the turn that asked for it, so earlier verdicts remain readable.
+            if changeStage.isOutcome { updateLastTurn { $0.changeOutcome = changeStage } }
+        }
+    }
     /// The message the change is committed with, editable while it's reviewed.
     public var commitMessage = ""
     /// Why the last commit, keep or reject didn't work, while the change is still under review.
@@ -193,7 +200,9 @@ public final class ReviewThread: Identifiable {
     private func describe(_ tool: AgentToolUse) -> String {
         guard let detail = tool.detail else { return tool.name }
         // The agent may report the repository through a symbolic link's target, such as /private/tmp.
-        let roots = Set([workingDirectory.standardizedFileURL.path, workingDirectory.resolvingSymlinksInPath().path])
+        // On macOS, resolving symbolic links leaves /tmp alone while the agent reports /private/tmp.
+        let paths = [workingDirectory.standardizedFileURL.path, workingDirectory.resolvingSymlinksInPath().path]
+        let roots = Set(paths + paths.filter { !$0.hasPrefix("/private/") }.map { "/private" + $0 })
         for root in roots {
             if detail == root { return "\(tool.name) the repository" }
             if detail.hasPrefix(root + "/") { return "\(tool.name) \(detail.dropFirst(root.count + 1))" }

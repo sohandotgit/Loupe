@@ -41,6 +41,14 @@ public enum ChangeStage: Equatable, Sendable {
         return isWorking
     }
 
+    /// Whether this is how a change ended, as opposed to work in progress or no change at all.
+    public var isOutcome: Bool {
+        switch self {
+        case .unchanged, .committed, .kept, .reverted, .failed: true
+        default: false
+        }
+    }
+
     /// Whether the last change is settled, so a follow-up starts a new one.
     public var isSettled: Bool { !isOpen }
 
