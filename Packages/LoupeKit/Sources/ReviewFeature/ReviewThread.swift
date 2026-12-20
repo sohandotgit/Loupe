@@ -130,9 +130,13 @@ public final class ReviewThread: Identifiable {
 
     /// A tool use with paths shown relative to the repository.
     private func describe(_ tool: AgentToolUse) -> String {
-        let root = workingDirectory.standardizedFileURL.path + "/"
         guard let detail = tool.detail else { return tool.name }
-        let shown = detail.hasPrefix(root) ? String(detail.dropFirst(root.count)) : detail
-        return "\(tool.name) \(shown)"
+        // The agent may report the repository through a symbolic link's target, such as /private/tmp.
+        let roots = Set([workingDirectory.standardizedFileURL.path, workingDirectory.resolvingSymlinksInPath().path])
+        for root in roots {
+            if detail == root { return "\(tool.name) the repository" }
+            if detail.hasPrefix(root + "/") { return "\(tool.name) \(detail.dropFirst(root.count + 1))" }
+        }
+        return "\(tool.name) \(detail)"
     }
 }

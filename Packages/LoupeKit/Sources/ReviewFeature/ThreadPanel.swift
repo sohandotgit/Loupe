@@ -1,5 +1,6 @@
 import DesignSystem
 import DiffModel
+import Foundation
 import SwiftUI
 
 /// The right side: questions about the diff and the agent's answers, newest at the bottom.
@@ -37,7 +38,8 @@ public struct ThreadPanel: View {
                 .padding(.vertical, Spacing.xSmall)
             }
             .defaultScrollAnchor(.bottom)
-            .scrollIndicators(.automatic)
+            // The toolbar has no background, so answers stop at its edge instead of running under its buttons.
+            .clipShape(.rect)
         }
     }
 }
@@ -57,13 +59,19 @@ struct ThreadCard: View {
                 TurnView(turn: turn, agentName: thread.agentName, stop: thread.stop)
             }
             if !thread.isRunning {
-                TextField("Ask a follow-up", text: $followUp, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(1...6)
-                    .onSubmit {
-                        thread.send(followUp)
-                        followUp = ""
-                    }
+                HStack(alignment: .bottom, spacing: Spacing.small) {
+                    TextField("Ask a follow-up", text: $followUp, axis: .vertical)
+                        .textFieldStyle(.roundedBorder)
+                        .lineLimit(1...6)
+                        .onSubmit(sendFollowUp)
+                    Button("Send", systemImage: "arrow.up", action: sendFollowUp)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glassProminent)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.small)
+                        .disabled(followUp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .help("Ask \(thread.agentName)")
+                }
             }
         }
         .padding(Spacing.medium)
@@ -72,6 +80,11 @@ struct ThreadCard: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(Color(nsColor: Palette.separator))
         }
+    }
+
+    private func sendFollowUp() {
+        thread.send(followUp)
+        followUp = ""
     }
 
     private var header: some View {

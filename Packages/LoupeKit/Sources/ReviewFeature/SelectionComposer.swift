@@ -29,6 +29,9 @@ public struct SelectionComposer: View {
 
 /// A box under the selected lines for a question.
 struct AskBox: View {
+    /// Glass tinted with the card's surface, so code scrolling underneath doesn't show through the words.
+    static let glass = Glass.regular.tint(Color(nsColor: Palette.surface).opacity(0.85))
+
     @Bindable var review: ReviewModel
     let anchor: DiffAnchor
     @FocusState private var isFocused: Bool
@@ -62,7 +65,7 @@ struct AskBox: View {
         }
         .padding(Spacing.small + 2)
         .frame(width: 400)
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .glassEffect(Self.glass, in: .rect(cornerRadius: 14))
         .onAppear { isFocused = true }
         .onExitCommand { review.clearSelection() }
     }
@@ -91,6 +94,6 @@ struct SelectionActionBar: View {
         .buttonStyle(.accessoryBar)
         .controlSize(.small)
         .padding(3)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(AskBox.glass, in: .capsule)
     }
 }
