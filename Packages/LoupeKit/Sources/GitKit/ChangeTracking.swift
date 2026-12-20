@@ -55,7 +55,7 @@ public struct ChangedPath: Hashable, Sendable {
 }
 
 /// The difference between a checkpoint and the working tree later on.
-public struct WorkingTreeChange: Equatable, Sendable {
+public struct WorkingTreeChange: Hashable, Sendable {
     public let checkpoint: Checkpoint
     /// The working tree when the change was read, as a tree object.
     public let tree: String
@@ -84,4 +84,12 @@ public struct WorkingTreeChange: Equatable, Sendable {
     public var isEmpty: Bool { paths.isEmpty }
     public var additions: Int { files.reduce(0) { $0 + $1.additions } }
     public var deletions: Int { files.reduce(0) { $0 + $1.deletions } }
+}
+
+extension WorkingTreeChange {
+    /// The checkpoint and the tree after it name the change; the rest is read from them.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(checkpoint)
+        hasher.combine(tree)
+    }
 }

@@ -4,7 +4,7 @@ import GitKit
 ///
 /// Only one change may be open in a window at a time, so two agents never edit the same working
 /// tree and each change's diff holds only its own edits.
-public enum ChangeStage: Equatable, Sendable {
+public enum ChangeStage: Hashable, Sendable {
     /// No change yet, or a question thread.
     case none
     /// Recording the working tree before the agent edits it.
