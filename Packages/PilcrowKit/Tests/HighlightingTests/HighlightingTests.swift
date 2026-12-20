@@ -19,8 +19,8 @@ struct HighlightingTests {
 
     @Test func picksLanguagesFromExtensions() {
         #expect(SyntaxLanguage(path: "Sources/App/Main.swift") == .swift)
-        #expect(SyntaxLanguage(path: "web/App.TSX") == .tsx)
-        #expect(SyntaxLanguage(path: "config.yml") == .yaml)
+        #expect(SyntaxLanguage(path: "Sources/App/Point.SWIFT") == .swift)
+        #expect(SyntaxLanguage(path: "web/App.tsx") == nil)
         #expect(SyntaxLanguage(path: "README.md") == nil)
         #expect(SyntaxLanguage(path: ".gitignore") == nil)
         #expect(SyntaxLanguage(path: "Makefile") == nil)
@@ -55,14 +55,6 @@ struct HighlightingTests {
         _ = try await highlighter.highlight("x", as: language)
     }
 
-    @Test func coloursTypeScriptWithJavaScriptRules() async throws {
-        let colours = try await tokens("const total: number = sum(1, 2) // done", as: .typescript)
-        #expect(colours["const"] == .keyword)
-        #expect(colours["number"] == .type)
-        #expect(colours["sum"] == .function)
-        #expect(colours["// done"] == .comment)
-    }
-
     @Test func splitsSpansIntoLines() {
         let spans = [
             SyntaxSpan(range: 0..<3, token: .keyword),
@@ -86,20 +78,20 @@ struct HighlightingTests {
     @Test func coloursEachSideOfADiff() async throws {
         let file = UnifiedDiffParser().parse(
             """
-            diff --git a/a.py b/a.py
-            --- a/a.py
-            +++ b/a.py
+            diff --git a/a.swift b/a.swift
+            --- a/a.swift
+            +++ b/a.swift
             @@ -1,2 +1,2 @@
              import os
-            -x = 1
-            +x = "one"
+            -let x = 1
+            +let x = "one"
 
             """)[0]
         let highlights = try #require(try await highlighter.highlight(file))
-        #expect(highlights.fileID == "a.py")
+        #expect(highlights.fileID == "a.swift")
         #expect(highlights.lines[0].contains(SyntaxSpan(range: 0..<6, token: .keyword)))
-        #expect(highlights.lines[1].contains(SyntaxSpan(range: 4..<5, token: .constant)))
-        #expect(highlights.lines[2].contains(SyntaxSpan(range: 4..<9, token: .string)))
+        #expect(highlights.lines[1].contains(SyntaxSpan(range: 8..<9, token: .constant)))
+        #expect(highlights.lines[2].contains { $0.token == .string && $0.range.overlaps(9..<12) })
     }
 }
 

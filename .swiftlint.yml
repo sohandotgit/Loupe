@@ -53,7 +53,7 @@ type_body_length:
 cyclomatic_complexity:
   warning: 10
 identifier_name:
-  excluded: [id, x, y, go, c]
+  excluded: [id, x, y]
 
 custom_rules:
   core_imports_no_ui:
