@@ -4,35 +4,48 @@ import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The review window: file sidebar, the side-by-side diff in a card, and the thread inspector.
+/// The review window: file sidebar, the side-by-side diff in a card, and the thread.
 ///
-/// The sidebar and inspector are the system's own split view columns, so they collapse with the
-/// standard toolbar buttons and keyboard shortcuts.
+/// There are no columns or dividers. The sidebar and thread sit on the moon's ground and the diff
+/// floats between them in a rounded card, so the window reads as one surface rather than three
+/// panes. Both sides slide away with the toolbar buttons or their shortcuts, and the card grows
+/// into the space.
 public struct DiffScreen: View {
+    static let sidebarWidth: CGFloat = 250
+    static let threadWidth: CGFloat = 300
+
     private let model: DiffScreenModel
+    @State private var isSidebarVisible = true
     @State private var isInspectorPresented = true
     @State private var isImporterPresented = false
-    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: DiffScreenModel) {
         self.model = model
     }
 
     public var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            FileSidebar(model: model, openRepository: { isImporterPresented = true })
-                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 380)
-        } detail: {
+        HStack(spacing: 0) {
+            if isSidebarVisible {
+                FileSidebar(model: model, openRepository: { isImporterPresented = true })
+                    .frame(width: Self.sidebarWidth)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
             DiffDetail(model: model, openRepository: { isImporterPresented = true })
-                .background(LunarBackground())
+                .frame(maxWidth: .infinity)
+            if isInspectorPresented {
+                ThreadInspector()
+                    .frame(width: Self.threadWidth)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
-        .inspector(isPresented: $isInspectorPresented) {
-            ThreadInspector()
-                .inspectorColumnWidth(min: 260, ideal: 320, max: 440)
-        }
+        .background(LunarBackground())
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: isSidebarVisible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: isInspectorPresented)
         .navigationTitle(model.title)
-        // The sidebar's header names the branches; the toolbar repeats them only while it's hidden.
-        .navigationSubtitle(columnVisibility == .detailOnly ? model.subtitle : "")
+        // The sidebar's header names the repository and branches; the toolbar repeats them only while it's hidden.
+        .navigationSubtitle(isSidebarVisible ? "" : model.subtitle)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .toolbar { toolbar }
         .tint(Color(nsColor: Palette.accent))
         .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.folder]) { result in
@@ -51,6 +64,13 @@ public struct DiffScreen: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button("Files", systemImage: "sidebar.leading") {
+                isSidebarVisible.toggle()
+            }
+            .keyboardShortcut("s", modifiers: [.command, .control])
+            .help(isSidebarVisible ? "Hide the files" : "Show the files")
+        }
         ToolbarItem(placement: .navigation) {
             Button("Open Repository…", systemImage: "folder") {
                 isImporterPresented = true
