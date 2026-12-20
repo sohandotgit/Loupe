@@ -66,6 +66,20 @@ public enum Palette {
     /// The lit edge of a large moon rising behind the sidebar.
     public static let moonLimb = dynamic(dark: 0xFFFF_FF0E, light: 0xFFFF_FFA6)
 
+    // MARK: Code
+
+    /// Syntax colours, kept soft so changes stay the loudest thing in a diff.
+    ///
+    /// Each reads on the card and on the addition and deletion tints. Names, operators and
+    /// punctuation keep ``text``.
+    public static let syntaxKeyword = dynamic(dark: 0xBAAA_DAFF, light: 0x7859_A4FF)
+    public static let syntaxString = dynamic(dark: 0xA8C8_A0FF, light: 0x4B7A_45FF)
+    public static let syntaxComment = dynamic(dark: 0x8484_8EFF, light: 0x8686_8EFF)
+    public static let syntaxConstant = dynamic(dark: 0xD9B9_8BFF, light: 0x9567_2BFF)
+    public static let syntaxType = dynamic(dark: 0x94BF_D7FF, light: 0x3A70_91FF)
+    public static let syntaxFunction = dynamic(dark: 0xC6D0_E2FF, light: 0x4A5A_80FF)
+    public static let syntaxAttribute = dynamic(dark: 0xD4A4_B9FF, light: 0x984D_6EFF)
+
     /// Builds a colour from two `0xRRGGBBAA` values that follows the current appearance.
     nonisolated static func dynamic(dark: UInt32, light: UInt32) -> NSColor {
         NSColor(name: nil) { appearance in

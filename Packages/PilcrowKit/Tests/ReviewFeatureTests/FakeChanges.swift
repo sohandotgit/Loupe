@@ -39,6 +39,10 @@ final class FakeChanges: ChangeTracking, LineEditing {
         state.withLock { $0.replaceError = error }
     }
 
+    func contents(of path: String, in _: Repository) async throws(GitError) -> String {
+        "// \(path)\nlet totalCount = 1\nlet totalSum = 2\n"
+    }
+
     func replace(_ lines: EditableLines, with text: String, in _: Repository) async throws(GitError) {
         let error = state.withLock { state -> GitError? in
             if let error = state.replaceError { return error }

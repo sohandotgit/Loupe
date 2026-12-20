@@ -8,9 +8,24 @@ public protocol LineEditing: Sendable {
     /// Nothing is written unless the file still holds the lines as the diff showed them, so an edit
     /// made elsewhere since is never overwritten. Empty `text` removes the lines.
     func replace(_ lines: EditableLines, with text: String, in repository: Repository) async throws(GitError)
+
+    /// The text of the file at `path` in the working tree, such as for suggesting words while editing it.
+    func contents(of path: String, in repository: Repository) async throws(GitError) -> String
 }
 
 extension GitService: LineEditing {
+    public func contents(of path: String, in repository: Repository) async throws(GitError) -> String {
+        let url = repository.rootURL.appending(path: path, directoryHint: .notDirectory)
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw .couldNotRead(path: path, reason: error.localizedDescription)
+        }
+        guard let text = String(data: data, encoding: .utf8) else { throw .notText(path: path) }
+        return text
+    }
+
     public func replace(_ lines: EditableLines, with text: String, in repository: Repository) async throws(GitError) {
         let url = repository.rootURL.appending(path: lines.path, directoryHint: .notDirectory)
         let contents: String

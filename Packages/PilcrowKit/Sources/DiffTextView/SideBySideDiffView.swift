@@ -17,10 +17,17 @@ final class SideBySideDiffView: NSView {
     var metrics = DiffTextMetrics()
     private(set) var document: SideBySideDocument?
     private(set) var diffLayout: SideBySideLayout?
-    private lazy var textAttributes: [NSAttributedString.Key: Any] = [
+    lazy var textAttributes: [NSAttributedString.Key: Any] = [
         .font: metrics.font,
         NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
     ]
+
+    /// The document's syntax colours, once they're ready; until then the code is drawn in one colour.
+    var highlights: DiffHighlights? {
+        didSet {
+            if highlights != oldValue { needsDisplay = true }
+        }
+    }
 
     /// What's selected, drawn with the system's selection colour.
     var selection: DiffSelection? {
@@ -220,9 +227,14 @@ final class SideBySideDiffView: NSView {
         }
         context.saveGState()
         context.clip(to: NSRect(x: textX, y: rect.minY, width: rect.maxX - textX, height: rect.height))
+        let spans = syntaxSpans(ofLine: index)
         for (offset, segment) in LineWrapper.segments(of: text, columns: columns).enumerated() {
             let y = rect.minY + metrics.baselineOffset + CGFloat(offset) * metrics.lineHeight
-            drawText(String(text[segment]), at: CGPoint(x: textX, y: y), color: Palette.text, context: context)
+            if spans.isEmpty {
+                drawText(String(text[segment]), at: CGPoint(x: textX, y: y), color: Palette.text, context: context)
+            } else {
+                drawCode(text, segment: segment, spans: spans, at: CGPoint(x: textX, y: y), context: context)
+            }
         }
         context.restoreGState()
     }

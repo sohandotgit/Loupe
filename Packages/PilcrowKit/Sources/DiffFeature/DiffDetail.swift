@@ -1,6 +1,7 @@
 import DesignSystem
 import DiffModel
 import DiffTextView
+import Highlighting
 import ReviewFeature
 import SwiftUI
 
@@ -58,7 +59,7 @@ struct DiffDetail: View {
                 }
             } else if let file = model.selectedFile {
                 FileCard(
-                    file: file, document: model.document, review: review,
+                    file: file, document: model.document, highlights: model.highlights, review: review,
                     isViewed: Binding(
                         get: { model.viewedFileIDs.contains(file.id) },
                         set: { model.setViewed($0, fileID: file.id) }))
@@ -100,6 +101,7 @@ struct ReadingChanges: View {
 struct FileCard: View {
     let file: FileDiff
     let document: SideBySideDocument?
+    let highlights: DiffHighlights?
     let review: ReviewModel
     @Binding var isViewed: Bool
 
@@ -164,6 +166,7 @@ struct FileCard: View {
             if let document, document.file.id == file.id {
                 SideBySideDiff(
                     document: document,
+                    highlights: highlights,
                     selection: review.selection,
                     onSelect: review.select,
                     accessoryPlacement: review.accessoryPlacement

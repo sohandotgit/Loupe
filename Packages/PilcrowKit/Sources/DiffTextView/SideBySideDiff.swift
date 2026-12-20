@@ -1,4 +1,5 @@
 import DiffModel
+import Highlighting
 import SwiftUI
 
 /// The side-by-side diff of one file, for SwiftUI.
@@ -7,23 +8,27 @@ import SwiftUI
 /// is one, `accessory`, such as an ask box, floats next to it inside the diff and scrolls with it.
 public struct SideBySideDiff<Accessory: View>: NSViewRepresentable {
     private let document: SideBySideDocument
+    private let highlights: DiffHighlights?
     private let selection: DiffSelection?
     private let onSelect: (DiffSelection?, _ isDragging: Bool) -> Void
     private let accessoryPlacement: DiffAccessoryPlacement?
     private let accessory: Accessory
 
     /// - Parameters:
+    ///   - highlights: The document's syntax colours, if they're ready.
     ///   - selection: What's selected. A selection the view didn't make itself is shown and scrolled to.
     ///   - onSelect: Called as the reviewer selects, with whether they are still dragging.
     ///   - accessoryPlacement: Where `accessory` goes, or `nil` to show none.
     public init(
         document: SideBySideDocument,
+        highlights: DiffHighlights? = nil,
         selection: DiffSelection?,
         onSelect: @escaping (DiffSelection?, _ isDragging: Bool) -> Void,
         accessoryPlacement: DiffAccessoryPlacement?,
         @ViewBuilder accessory: () -> Accessory
     ) {
         self.document = document
+        self.highlights = highlights
         self.selection = selection
         self.onSelect = onSelect
         self.accessoryPlacement = accessoryPlacement
@@ -39,6 +44,7 @@ public struct SideBySideDiff<Accessory: View>: NSViewRepresentable {
     public func updateNSView(_ scrollView: DiffScrollView, context: Context) {
         scrollView.show(document)
         let diffView = scrollView.diffView
+        diffView.highlights = highlights?.fileID == document.file.id ? highlights : nil
         diffView.onSelectionChange = onSelect
         // A selection from outside, such as a thread's lines, is shown and scrolled to; one for
         // lines this document doesn't have is ignored.

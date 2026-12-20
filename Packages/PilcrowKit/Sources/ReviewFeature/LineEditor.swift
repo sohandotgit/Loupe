@@ -1,6 +1,7 @@
 import AppKit
 import DesignSystem
 import DiffModel
+import Highlighting
 import SwiftUI
 
 /// The editor for rewriting lines by hand: a large card over the window, with everything behind it blurred.
@@ -97,7 +98,9 @@ struct LineEditor: View {
             Divider()
             CodeTextView(
                 text: $review.editText, firstLineNumber: lines.lineNumbers.lowerBound,
-                initialSelection: lines.selectedRange, onSave: save, onCancel: review.stopEditing
+                initialSelection: lines.selectedRange, language: SyntaxLanguage(path: lines.path),
+                highlighter: review.highlighter, completions: review.editCompletions, onSave: save,
+                onCancel: review.stopEditing
             )
             .accessibilityLabel("Code")
             Divider()

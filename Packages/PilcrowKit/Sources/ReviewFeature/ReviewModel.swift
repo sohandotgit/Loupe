@@ -3,6 +3,7 @@ import DiffModel
 import DiffTextView
 import Foundation
 import GitKit
+import Highlighting
 import Observation
 
 /// Review state for one window: what's selected in the diff, the question or change being written, and the threads.
@@ -33,18 +34,31 @@ public final class ReviewModel {
     public private(set) var isSavingEdit = false
     /// Why the last save didn't work.
     public private(set) var editError: String?
+    /// Words to suggest in the editor, once they're read from the file being edited.
+    public internal(set) var editCompletions: CompletionIndex?
     /// Goes up each time an agent's change, or committing or rejecting one, alters the working tree,
     /// so the window reads the diff again.
     public private(set) var workingTreeVersion = 0
 
     private let agent: any AgentProviding
     private let changes: any ChangeTracking & LineEditing
+    /// Colours the code in the editor.
+    let highlighter: any SyntaxHighlighting
     @ObservationIgnored private var repository: Repository?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored var completionsTask: Task<Void, Never>?
+    /// The repository edits are written to.
+    var editingRepository: Repository? { repository }
+    /// Reads the file being edited, for its names.
+    var fileReader: any LineEditing { changes }
 
-    public init(agent: any AgentProviding, changes: any ChangeTracking & LineEditing) {
+    public init(
+        agent: any AgentProviding, changes: any ChangeTracking & LineEditing,
+        highlighter: any SyntaxHighlighting = SyntaxHighlighter()
+    ) {
         self.agent = agent
         self.changes = changes
+        self.highlighter = highlighter
     }
 
     public var agentName: String { agent.kind.displayName }
@@ -117,12 +131,16 @@ public final class ReviewModel {
         editing = lines
         editText = lines.text
         editError = nil
+        loadCompletions(for: lines)
     }
 
     /// Closes the editor without saving.
     public func stopEditing() {
         saveTask?.cancel()
         saveTask = nil
+        completionsTask?.cancel()
+        completionsTask = nil
+        editCompletions = nil
         editing = nil
         editText = ""
         editError = nil
