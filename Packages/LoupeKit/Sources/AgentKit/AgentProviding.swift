@@ -1,6 +1,6 @@
 import Foundation
 
-/// A coding agent that can answer a question about code in a repository.
+/// A coding agent that can answer a question about code in a repository, or change it.
 ///
 /// Each agent CLI has its own adapter that maps its output to ``AgentEvent``s, so features never
 /// see a CLI's own format.
@@ -21,12 +21,28 @@ public struct AgentRequest: Hashable, Sendable {
     public let workingDirectory: URL
     /// The session to continue, so a follow-up keeps the earlier conversation.
     public let resumingSession: String?
+    /// What the agent may do to the repository.
+    public let access: AgentAccess
 
-    public init(prompt: String, workingDirectory: URL, resumingSession: String? = nil) {
+    public init(
+        prompt: String, workingDirectory: URL, resumingSession: String? = nil, access: AgentAccess = .readOnly
+    ) {
         self.prompt = prompt
         self.workingDirectory = workingDirectory
         self.resumingSession = resumingSession
+        self.access = access
     }
+}
+
+/// What an agent may do during a run.
+///
+/// Neither level lets an agent run commands, so it can never commit, push or reach the network:
+/// Loupe makes the commit itself, with the user's identity.
+public enum AgentAccess: Hashable, Sendable {
+    /// Read and search files only, to answer a question.
+    case readOnly
+    /// Read files and edit them in the working tree, to make a change.
+    case editFiles
 }
 
 /// Something an agent did during a run.
@@ -47,6 +63,9 @@ public enum AgentEvent: Hashable, Sendable {
 
 /// A tool the agent used, described for people.
 public struct AgentToolUse: Hashable, Sendable {
+    /// Tools that write files, as Claude Code names them.
+    static let editingToolNames: Set<String> = ["Edit", "MultiEdit", "Write", "NotebookEdit"]
+
     /// The tool's name, such as `Read`.
     public let name: String
     /// What it worked on, such as a file path or a search pattern.
@@ -56,6 +75,9 @@ public struct AgentToolUse: Hashable, Sendable {
         self.name = name
         self.detail = detail
     }
+
+    /// Whether the tool changed a file rather than read one.
+    public var isEdit: Bool { Self.editingToolNames.contains(name) }
 
     /// A short line such as "Read Sources/App.swift".
     public var summary: String {

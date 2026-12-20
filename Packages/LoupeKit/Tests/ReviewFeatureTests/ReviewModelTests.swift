@@ -14,7 +14,7 @@ struct ReviewModelTests {
     private let repository = URL(fileURLWithPath: "/tmp/orbit")
 
     @Test func pickingLinesOpensTheAskBoxWhenTheDragEnds() {
-        let model = ReviewModel(agent: FakeAgent([]))
+        let model = ReviewModel(agent: FakeAgent([]), changes: FakeChanges())
         let lines = DiffSelection.lines(2, 4, side: .new)
         model.select(lines, isSelecting: true)
         #expect(model.accessoryPlacement == nil)
@@ -24,7 +24,7 @@ struct ReviewModelTests {
     }
 
     @Test func selectedTextShowsTheActionBarFirst() {
-        let model = ReviewModel(agent: FakeAgent([]))
+        let model = ReviewModel(agent: FakeAgent([]), changes: FakeChanges())
         let text = DiffSelection(
             side: .old, granularity: .text, anchor: DiffTextPosition(line: 1, offset: 0),
             head: DiffTextPosition(line: 1, offset: 4))
@@ -38,7 +38,7 @@ struct ReviewModelTests {
     }
 
     @Test func showingAThreadsLinesDoesNotOpenTheAskBox() {
-        let model = ReviewModel(agent: FakeAgent([]))
+        let model = ReviewModel(agent: FakeAgent([]), changes: FakeChanges())
         model.show(.lines(1, 2, side: .new))
         #expect(model.selection != nil)
         #expect(model.accessoryPlacement == nil)
@@ -52,7 +52,7 @@ struct ReviewModelTests {
             .textDelta("with backoff."),
             .finished(AgentResult(text: "with backoff.", sessionID: "s1", costInDollars: nil)),
         ])
-        let model = ReviewModel(agent: agent)
+        let model = ReviewModel(agent: agent, changes: FakeChanges())
         model.setRepository(repository)
         model.select(.lines(0, 0, side: .new), isSelecting: false)
         model.draft = "Why retry?"
@@ -79,7 +79,7 @@ struct ReviewModelTests {
     }
 
     @Test func aFailureIsShownOnTheTurn() async throws {
-        let model = ReviewModel(agent: FakeAgent([.failed(.notInstalled(.claudeCode))]))
+        let model = ReviewModel(agent: FakeAgent([.failed(.notInstalled(.claudeCode))]), changes: FakeChanges())
         model.setRepository(repository)
         let thread = try #require(model.explain(anchor))
         await thread.waitForAnswer()
@@ -88,7 +88,7 @@ struct ReviewModelTests {
     }
 
     @Test func anAgentThatEndsSilentlyStillEndsTheTurn() async throws {
-        let model = ReviewModel(agent: FakeAgent([]))
+        let model = ReviewModel(agent: FakeAgent([]), changes: FakeChanges())
         model.setRepository(repository)
         let thread = try #require(model.ask("Hm?", about: anchor))
         await thread.waitForAnswer()
@@ -96,7 +96,7 @@ struct ReviewModelTests {
     }
 
     @Test func openingAnotherRepositoryEndsTheThreads() throws {
-        let model = ReviewModel(agent: FakeAgent([]))
+        let model = ReviewModel(agent: FakeAgent([]), changes: FakeChanges())
         model.setRepository(repository)
         _ = try #require(model.ask("Why?", about: anchor))
         model.setRepository(URL(fileURLWithPath: "/tmp/other"))
@@ -104,7 +104,7 @@ struct ReviewModelTests {
     }
 
     @Test func needsARepositoryAndAQuestion() {
-        let model = ReviewModel(agent: FakeAgent([]))
+        let model = ReviewModel(agent: FakeAgent([]), changes: FakeChanges())
         #expect(model.ask("Why?", about: anchor) == nil)
         model.setRepository(repository)
         #expect(model.ask("   ", about: anchor) == nil)

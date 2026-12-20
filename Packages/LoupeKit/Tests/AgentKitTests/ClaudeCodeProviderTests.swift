@@ -80,3 +80,34 @@ struct ClaudeCodeProviderTests {
         #expect(Set(path).count == path.count)
     }
 }
+
+struct ClaudeCodeArgumentTests {
+    private let folder = URL(fileURLWithPath: "/tmp/orbit")
+
+    private func value(after flag: String, in arguments: [String]) -> [String] {
+        guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return [] }
+        return arguments[index + 1].split(separator: ",").map(String.init)
+    }
+
+    @Test func questionsCanOnlyRead() {
+        let arguments = ClaudeCodeProvider.arguments(for: AgentRequest(prompt: "Why?", workingDirectory: folder))
+        #expect(value(after: "--allowedTools", in: arguments) == ["Read", "Grep", "Glob"])
+        #expect(value(after: "--disallowedTools", in: arguments).contains("Edit"))
+        #expect(value(after: "--disallowedTools", in: arguments).contains("Bash"))
+        #expect(!arguments.contains("--permission-mode"))
+    }
+
+    @Test func changesEditFilesButNeverRunCommands() {
+        let request = AgentRequest(prompt: "Rename it", workingDirectory: folder, access: .editFiles)
+        let arguments = ClaudeCodeProvider.arguments(for: request)
+        #expect(value(after: "--allowedTools", in: arguments).contains("Edit"))
+        #expect(value(after: "--allowedTools", in: arguments).contains("Write"))
+        #expect(value(after: "--disallowedTools", in: arguments) == ["Bash", "WebFetch", "WebSearch", "Task"])
+        #expect(value(after: "--permission-mode", in: arguments) == ["acceptEdits"])
+    }
+
+    @Test func editingToolsAreMarked() {
+        #expect(AgentToolUse(name: "Edit", detail: "a.swift").isEdit)
+        #expect(!AgentToolUse(name: "Read", detail: "a.swift").isEdit)
+    }
+}

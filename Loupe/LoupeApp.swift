@@ -1,4 +1,5 @@
 import AgentKit
+import AppKit
 import DiffFeature
 import GitKit
 import ReviewFeature
@@ -25,14 +26,22 @@ private struct ReviewWindow: View {
     @State private var review: ReviewModel
     @AppStorage("lastRepositoryPath") private var lastRepositoryPath = ""
 
-    init(git: any GitServicing, agent: any AgentProviding) {
+    init(git: any GitServicing & ChangeTracking & LineEditing, agent: any AgentProviding) {
         _model = State(initialValue: DiffScreenModel(git: git))
-        _review = State(initialValue: ReviewModel(agent: agent))
+        _review = State(initialValue: ReviewModel(agent: agent, changes: git))
     }
 
     var body: some View {
         DiffScreen(model: model, review: review)
             .task {
+                #if DEBUG
+                // For checking both appearances without changing the system's: -LoupeAppearance dark|light
+                switch UserDefaults.standard.string(forKey: "LoupeAppearance") {
+                case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+                case "light": NSApp.appearance = NSAppearance(named: .aqua)
+                default: break
+                }
+                #endif
                 guard model.repository == nil, !lastRepositoryPath.isEmpty else { return }
                 model.open(URL(fileURLWithPath: lastRepositoryPath, isDirectory: true))
             }

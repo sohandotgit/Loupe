@@ -5,7 +5,7 @@ import Foundation
 public actor GitService: GitServicing {
     private let environment: [String: String]
     private var runner: GitRunner?
-    private let parser = UnifiedDiffParser()
+    let parser = UnifiedDiffParser()
 
     public init(environment: [String: String] = ProcessInfo.processInfo.environment) {
         self.environment = environment
@@ -127,16 +127,20 @@ public actor GitService: GitServicing {
         }
     }
 
-    private func git(
-        _ arguments: [String], in repository: Repository, successCodes: Set<Int32> = [0]
+    func git(
+        _ arguments: [String], in repository: Repository, successCodes: Set<Int32> = [0], input: Data? = nil,
+        environment: [String: String] = [:]
     ) async throws(GitError) -> GitRunner.Output {
-        try await git(arguments, in: repository.rootURL, successCodes: successCodes)
+        try await git(
+            arguments, in: repository.rootURL, successCodes: successCodes, input: input, environment: environment)
     }
 
     private func git(
-        _ arguments: [String], in directory: URL, successCodes: Set<Int32> = [0]
+        _ arguments: [String], in directory: URL, successCodes: Set<Int32> = [0], input: Data? = nil,
+        environment: [String: String] = [:]
     ) async throws(GitError) -> GitRunner.Output {
-        try await resolvedRunner().run(arguments, in: directory, successCodes: successCodes)
+        try await resolvedRunner().run(
+            arguments, in: directory, successCodes: successCodes, input: input, environment: environment)
     }
 
     private func resolvedRunner() throws(GitError) -> GitRunner {

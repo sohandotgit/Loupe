@@ -1,6 +1,7 @@
 import AgentKit
 import DiffModel
 import Foundation
+import GitKit
 import Observation
 
 /// One question and answer, and the follow-ups after it.
@@ -10,6 +11,8 @@ public struct ReviewTurn: Identifiable, Hashable, Sendable {
         case text(String)
         /// Something the agent looked at, such as "Read Sources/App.swift".
         case tool(String)
+        /// A file the agent edited, such as "Edit Sources/App.swift".
+        case edit(String)
     }
 
     public enum State: Hashable, Sendable {
@@ -23,6 +26,8 @@ public struct ReviewTurn: Identifiable, Hashable, Sendable {
     public let question: String
     public internal(set) var parts: [Part] = []
     public internal(set) var state = State.running
+    /// How the change this turn asked for ended, once it's settled.
+    public internal(set) var changeOutcome: ChangeStage?
 
     /// The answer's text so far, without the tools used along the way.
     public var answer: String {
@@ -30,27 +35,61 @@ public struct ReviewTurn: Identifiable, Hashable, Sendable {
     }
 }
 
-/// A conversation with an agent about one selection.
+/// A conversation with an agent about one selection: questions, or changes to the code.
 ///
-/// The first question carries the selected code and its diff; follow-ups continue the agent's
-/// session, so they need only the question. The run lives in a task owned here, so stopping or
+/// The first message carries the selected code and its diff; follow-ups continue the agent's
+/// session, so they need only the text. The run lives in a task owned here, so stopping or
 /// discarding the thread stops the agent.
+///
+/// In a change thread each run edits the working tree. The thread records a checkpoint first,
+/// then reads what changed once the agent stops, for the reviewer to commit, keep or reject; see
+/// ``ChangeStage``. A follow-up while a change waits for review refines that same change.
 @Observable
 public final class ReviewThread: Identifiable {
+    public enum Kind: Hashable, Sendable {
+        case question
+        case change
+    }
+
     public let id = UUID()
+    public let kind: Kind
     public let anchor: DiffAnchor
     public private(set) var turns: [ReviewTurn] = []
+    /// Where the change is, in a change thread.
+    public internal(set) var changeStage = ChangeStage.none {
+        didSet {
+            // Each settled change stays on the turn that asked for it, so earlier verdicts remain readable.
+            if changeStage.isOutcome { updateLastTurn { $0.changeOutcome = changeStage } }
+        }
+    }
+    /// The message the change is committed with, editable while it's reviewed.
+    public var commitMessage = ""
+    /// Why the last commit, keep or reject didn't work, while the change is still under review.
+    public internal(set) var changeError: String?
 
     private let agent: any AgentProviding
-    private let workingDirectory: URL
+    let repository: Repository
+    let changes: any ChangeTracking
+    /// Tells the window the working tree changed, so the diff is read again.
+    let didChangeWorkingTree: () -> Void
     @ObservationIgnored private var sessionID: String?
-    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored var task: Task<Void, Never>?
+    /// The working tree before the change under review, kept across refinements.
+    @ObservationIgnored var checkpoint: Checkpoint?
 
-    init(anchor: DiffAnchor, agent: any AgentProviding, workingDirectory: URL) {
+    init(
+        kind: Kind = .question, anchor: DiffAnchor, agent: any AgentProviding, repository: Repository,
+        changes: any ChangeTracking, didChangeWorkingTree: @escaping () -> Void = {}
+    ) {
+        self.kind = kind
         self.anchor = anchor
         self.agent = agent
-        self.workingDirectory = workingDirectory
+        self.repository = repository
+        self.changes = changes
+        self.didChangeWorkingTree = didChangeWorkingTree
     }
+
+    private var workingDirectory: URL { repository.rootURL }
 
     isolated deinit {
         task?.cancel()
@@ -60,34 +99,67 @@ public final class ReviewThread: Identifiable {
 
     public var isRunning: Bool { turns.last?.state == .running }
 
-    /// Asks `question`, as the opening question or as a follow-up.
-    public func send(_ question: String) {
-        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isRunning else { return }
-        let prompt = turns.isEmpty ? AskPrompt.opening(question: trimmed, anchor: anchor) : trimmed
+    /// Whether the thread is busy with git or the agent, so nothing new can start.
+    public var isBusy: Bool { isRunning || changeStage.isWorking }
+
+    /// Sends `text`, as the opening message or as a follow-up.
+    public func send(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isBusy else { return }
+        let prompt: String
+        if turns.isEmpty {
+            prompt =
+                kind == .change
+                ? AskPrompt.change(request: trimmed, anchor: anchor)
+                : AskPrompt.opening(question: trimmed, anchor: anchor)
+        } else {
+            prompt = trimmed
+        }
         turns.append(ReviewTurn(question: trimmed))
-        let request = AgentRequest(prompt: prompt, workingDirectory: workingDirectory, resumingSession: sessionID)
-        let stream = agent.run(request)
+        changeError = nil
+        if kind == .change, commitMessage.isEmpty || changeStage.isSettled { commitMessage = trimmed }
         task = Task { [weak self] in
-            for await event in stream {
-                guard let self else { return }
-                self.apply(event)
+            guard let self else { return }
+            if self.kind == .change {
+                guard await self.recordCheckpoint() else { return }
             }
-            self?.finishIfStillRunning()
+            let request = AgentRequest(
+                prompt: prompt, workingDirectory: self.workingDirectory, resumingSession: self.sessionID,
+                access: self.kind == .change ? .editFiles : .readOnly)
+            await self.run(request)
         }
     }
 
-    /// Stops the agent; what it wrote so far stays.
-    public func stop() {
-        guard isRunning else { return }
-        task?.cancel()
-        task = nil
-        updateLastTurn { $0.state = .stopped }
+    private func run(_ request: AgentRequest) async {
+        if kind == .change { changeStage = .editing }
+        for await event in agent.run(request) {
+            apply(event)
+        }
+        finishIfStillRunning()
+        // Whatever the agent managed to edit is reviewed, even if it failed or was stopped halfway.
+        // A stopped run's task is cancelled; ``stop()`` reads the change in a task of its own.
+        if kind == .change, !Task.isCancelled { await readChange() }
     }
 
-    /// Waits for the current run, for tests.
+    /// Stops the agent; what it wrote so far stays, and in a change thread what it edited is shown.
+    public func stop() {
+        guard isRunning else { return }
+        updateLastTurn { $0.state = .stopped }
+        task?.cancel()
+        task = nil
+        if kind == .change {
+            task = Task { [weak self] in await self?.readChange() }
+        }
+    }
+
+    /// Waits for the current run, or the git work after it, for tests.
     func waitForAnswer() async {
         await task?.value
+    }
+
+    func updateLastTurn(_ change: (inout ReviewTurn) -> Void) {
+        guard !turns.isEmpty else { return }
+        change(&turns[turns.count - 1])
     }
 
     private func apply(_ event: AgentEvent) {
@@ -106,7 +178,8 @@ public final class ReviewThread: Identifiable {
         case .text(let text):
             updateLastTurn { $0.parts.append(.text(text)) }
         case .toolUse(let tool):
-            updateLastTurn { $0.parts.append(.tool(describe(tool))) }
+            let summary = describe(tool)
+            updateLastTurn { $0.parts.append(tool.isEdit ? .edit(summary) : .tool(summary)) }
         case .finished(let result):
             if let id = result.sessionID { sessionID = id }
             updateLastTurn { turn in
@@ -123,16 +196,13 @@ public final class ReviewThread: Identifiable {
         updateLastTurn { $0.state = .failed("The agent stopped without answering.") }
     }
 
-    private func updateLastTurn(_ change: (inout ReviewTurn) -> Void) {
-        guard !turns.isEmpty else { return }
-        change(&turns[turns.count - 1])
-    }
-
     /// A tool use with paths shown relative to the repository.
     private func describe(_ tool: AgentToolUse) -> String {
         guard let detail = tool.detail else { return tool.name }
         // The agent may report the repository through a symbolic link's target, such as /private/tmp.
-        let roots = Set([workingDirectory.standardizedFileURL.path, workingDirectory.resolvingSymlinksInPath().path])
+        // On macOS, resolving symbolic links leaves /tmp alone while the agent reports /private/tmp.
+        let paths = [workingDirectory.standardizedFileURL.path, workingDirectory.resolvingSymlinksInPath().path]
+        let roots = Set(paths + paths.filter { !$0.hasPrefix("/private/") }.map { "/private" + $0 })
         for root in roots {
             if detail == root { return "\(tool.name) the repository" }
             if detail.hasPrefix(root + "/") { return "\(tool.name) \(detail.dropFirst(root.count + 1))" }

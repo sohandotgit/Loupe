@@ -83,8 +83,10 @@ public final class DiffScreenModel {
     }
 
     /// Reads branches and the diff again, keeping the selected file when it still has changes.
+    ///
+    /// A load already in flight is replaced, since the files may have changed after it started.
     public func refresh() {
-        guard let repository, !isLoading else { return }
+        guard let repository else { return }
         start(.reload(repository))
     }
 
