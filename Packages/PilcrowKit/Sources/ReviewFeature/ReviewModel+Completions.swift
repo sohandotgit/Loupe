@@ -1,4 +1,5 @@
 import DiffModel
+import Foundation
 import GitKit
 import Highlighting
 import os

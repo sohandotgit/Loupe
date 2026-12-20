@@ -3,6 +3,7 @@ import CoreGraphics
 import CoreText
 import DesignSystem
 import DiffModel
+import Highlighting
 
 /// Draws a file's diff as two columns, old on the left and new on the right, sharing one row layout.
 ///

@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 import DesignSystem
+import DiffModel
 import Highlighting
 
 /// Drawing code in its syntax colours.
