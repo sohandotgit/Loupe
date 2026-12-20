@@ -26,7 +26,7 @@ public final class ReviewModel {
     public var draft = ""
     /// Conversations, oldest first.
     public private(set) var threads: [ReviewThread] = []
-    /// The lines being rewritten by hand in the editor under the selection.
+    /// The lines being rewritten by hand in the editor over the window.
     public private(set) var editing: EditableLines?
     /// The editor's text.
     public var editText = ""
@@ -55,9 +55,11 @@ public final class ReviewModel {
     }
 
     /// What floats next to the selection: the ask box under it, the action bar over selected text, or nothing.
+    ///
+    /// Nothing floats while editing: the editor opens over the whole window instead.
     public var accessoryPlacement: DiffAccessoryPlacement? {
-        guard let selection, !isSelecting, !selection.isEmpty else { return nil }
-        if isComposing || editing != nil { return .belowSelection }
+        guard let selection, !isSelecting, !selection.isEmpty, editing == nil else { return nil }
+        if isComposing { return .belowSelection }
         return selection.granularity == .text ? .aboveSelection : nil
     }
 
@@ -108,7 +110,7 @@ public final class ReviewModel {
 
     // MARK: Editing by hand
 
-    /// Opens the editor under the selection, holding the text of the lines to edit.
+    /// Opens the editor over the window, holding the text of the lines to edit.
     public func edit(_ lines: EditableLines) {
         guard selection != nil else { return }
         isComposing = false

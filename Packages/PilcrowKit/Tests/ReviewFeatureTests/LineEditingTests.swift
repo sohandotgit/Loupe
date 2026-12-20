@@ -25,7 +25,7 @@ struct HandEditingTests {
         model.edit(lines)
         #expect(!model.isComposing)
         #expect(model.editText == "let a = 1\nlet b = 2")
-        #expect(model.accessoryPlacement == .belowSelection)
+        #expect(model.accessoryPlacement == nil)
 
         model.editText = "let a = 10"
         let version = model.workingTreeVersion

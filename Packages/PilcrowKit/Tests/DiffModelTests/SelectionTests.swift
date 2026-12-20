@@ -114,4 +114,37 @@ extension SelectionTests {
         #expect(lines.text == "same\nnew one\ntail")
         #expect(document.editableLines(for: .lines(0, 4, side: .old)) == nil)
     }
+
+    @Test func editableLinesKeepTheSelectedText() throws {
+        let selection = DiffSelection(
+            side: .new, granularity: .text, anchor: DiffTextPosition(line: 0, offset: 2),
+            head: DiffTextPosition(line: 3, offset: 3))
+        let lines = try #require(document.editableLines(for: selection))
+        #expect(lines.text == "same\nnew one")
+        #expect(lines.selectedRange == 2..<8)
+        #expect(document.editableLines(for: .lines(0, 4, side: .new))?.selectedRange == nil)
+    }
+
+    @Test func editableLinesMapDrawnColumnsPastTabs() throws {
+        let tabbed = SideBySideDocument(
+            file: UnifiedDiffParser().parse(
+                """
+                diff --git a/t.go b/t.go
+                --- a/t.go
+                +++ b/t.go
+                @@ -1 +1 @@
+                -x
+                +\tvalue := 1
+
+                """)[0])
+        // Columns 0-4 are the tab and "v"; 2 is inside the tab, so the selection starts at the tab.
+        let insideTab = DiffSelection(
+            side: .new, granularity: .text, anchor: DiffTextPosition(line: 1, offset: 2),
+            head: DiffTextPosition(line: 1, offset: 9))
+        #expect(try #require(tabbed.editableLines(for: insideTab)).selectedRange == 0..<6)
+        let afterTab = DiffSelection(
+            side: .new, granularity: .text, anchor: DiffTextPosition(line: 1, offset: 4),
+            head: DiffTextPosition(line: 1, offset: 9))
+        #expect(try #require(tabbed.editableLines(for: afterTab)).selectedRange == 1..<6)
+    }
 }

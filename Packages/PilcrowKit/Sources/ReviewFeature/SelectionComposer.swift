@@ -14,9 +14,8 @@ public struct SelectionComposer: View {
 
     public var body: some View {
         Group {
-            if let editing = review.editing {
-                LineEditor(review: review, lines: editing)
-            } else if let selection = review.selection, let anchor = document.anchor(for: selection) {
+            // While editing, the editor covers the window and nothing floats in the diff.
+            if review.editing == nil, let selection = review.selection, let anchor = document.anchor(for: selection) {
                 let editable = document.editableLines(for: selection)
                 if review.isComposing {
                     AskBox(review: review, anchor: anchor, editable: editable)
