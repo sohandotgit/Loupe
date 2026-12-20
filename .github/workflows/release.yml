@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag (v0.1.0, or v0.2.0-beta.1 for a prerelease) builds Loupe.dmg and publishes it as a
+# A version tag (v0.1.0, or v0.2.0-beta.1 for a prerelease) builds Pilcrow.dmg and publishes it as a
 # GitHub Release on the public site repository, because this repository is private. The site's
 # download button links to the latest release there.
 #
@@ -34,7 +34,7 @@ concurrency:
 
 env:
   XCODE_VERSION: "27.3"
-  SITE_REPOSITORY: sohandotgit/loupe-site
+  SITE_REPOSITORY: sohandotgit/pilcrow-site
 
 jobs:
   build:
@@ -78,7 +78,7 @@ jobs:
             echo "marketing=$marketing"
             echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
-          echo "Loupe $version (CFBundleShortVersionString $marketing, build $GITHUB_RUN_NUMBER)"
+          echo "Pilcrow $version (CFBundleShortVersionString $marketing, build $GITHUB_RUN_NUMBER)"
 
       - name: Set up signing
         id: signing
@@ -104,24 +104,24 @@ jobs:
 
       - name: Check the DMG
         run: |
-          dmg="$RUNNER_TEMP/release/Loupe.dmg"
+          dmg="$RUNNER_TEMP/release/Pilcrow.dmg"
           hdiutil verify "$dmg"
           mount=$(mktemp -d)
           hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount" > /dev/null
           trap 'hdiutil detach "$mount" > /dev/null' EXIT
           test -L "$mount/Applications"
-          codesign --verify --strict --deep --verbose=2 "$mount/Loupe.app"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$mount/Loupe.app/Contents/Info.plist"
+          codesign --verify --strict --deep --verbose=2 "$mount/Pilcrow.app"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$mount/Pilcrow.app/Contents/Info.plist"
 
       - name: Write release notes
         run: |
           scripts/release/release-notes.sh "${{ steps.version.outputs.version }}" \
-            "${{ steps.signing.outputs.signed }}" "$RUNNER_TEMP/release/Loupe.dmg.sha256" \
+            "${{ steps.signing.outputs.signed }}" "$RUNNER_TEMP/release/Pilcrow.dmg.sha256" \
             > "$RUNNER_TEMP/release/notes.md"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Loupe-${{ steps.version.outputs.version }}
+          name: Pilcrow-${{ steps.version.outputs.version }}
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 14
@@ -143,7 +143,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Loupe-${{ needs.build.outputs.version }}
+          name: Pilcrow-${{ needs.build.outputs.version }}
           path: release
 
       - name: Create the release
@@ -161,7 +161,7 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); else flags+=(--latest); fi
           gh release create "$TAG" \
             --repo "$SITE_REPOSITORY" \
-            --title "Loupe $VERSION" \
+            --title "Pilcrow $VERSION" \
             --notes-file release/notes.md \
             "${flags[@]}" \
-            release/Loupe.dmg release/Loupe.dmg.sha256
+            release/Pilcrow.dmg release/Pilcrow.dmg.sha256

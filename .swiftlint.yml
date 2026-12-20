@@ -1,11 +1,11 @@
 # SwiftLint catches what swift-format can't. Formatting rules are left to swift-format.
 included:
-  - Loupe
-  - LoupeTests
-  - LoupeUITests
-  - Packages/LoupeKit/Sources
-  - Packages/LoupeKit/Tests
-  - Packages/LoupeKit/Package.swift
+  - Pilcrow
+  - PilcrowTests
+  - PilcrowUITests
+  - Packages/PilcrowKit/Sources
+  - Packages/PilcrowKit/Tests
+  - Packages/PilcrowKit/Package.swift
 
 disabled_rules:
   # Owned by swift-format.
@@ -59,7 +59,7 @@ custom_rules:
   core_imports_no_ui:
     name: "Core modules stay UI-free"
     message: "Core modules (DiffModel, GitKit, Highlighting, AgentKit, ChangeBrief, Persistence) must not import UI frameworks."
-    included: 'Packages/LoupeKit/Sources/(DiffModel|GitKit|Highlighting|AgentKit|ChangeBrief|Persistence)/'
+    included: 'Packages/PilcrowKit/Sources/(DiffModel|GitKit|Highlighting|AgentKit|ChangeBrief|Persistence)/'
     regex: '^\s*(@\w+\s+)*import\s+(SwiftUI|AppKit|UIKit|Cocoa)\b'
     severity: error
   no_print:

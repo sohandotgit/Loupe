@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loupe: a calm place to review a diff</title>
-<meta name="description" content="Loupe is a native Mac app for reviewing git changes side by side, with Claude Code, Codex or opencode answering questions about the lines you select.">
+<title>Pilcrow: a calm place to review a diff</title>
+<meta name="description" content="Pilcrow is a native Mac app for reviewing git changes side by side, with Claude Code, Codex or opencode answering questions about the lines you select.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#EEEDEA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#18181B" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="Loupe">
+<meta property="og:title" content="Pilcrow">
 <meta property="og:description" content="A calm place to review a diff, on your Mac.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -45,9 +45,9 @@
 </svg>
 
 <header class="nav">
-  <a class="brand" href="#top" aria-label="Loupe, home">
+  <a class="brand" href="#top" aria-label="Pilcrow, home">
     <svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>
-    <span>Loupe</span>
+    <span>Pilcrow</span>
   </a>
   <nav aria-label="Sections">
     <a href="#phases">Review</a>
@@ -71,7 +71,7 @@
 
   <p class="eyebrow">For macOS 26 · In early development</p>
   <h1>A calm place to<br>review a diff.</h1>
-  <p class="lede">Loupe shows your git changes side by side. Select a few lines and ask Claude&nbsp;Code, Codex or opencode about them, or ask for a change.</p>
+  <p class="lede">Pilcrow shows your git changes side by side. Select a few lines and ask Claude&nbsp;Code, Codex or opencode about them, or ask for a change.</p>
 
   <div class="get">
     <a class="download" href="https://sohanjain.gumroad.com/l/znsft">
@@ -107,14 +107,14 @@
       </svg>
     </div>
 
-    <figure class="window" aria-label="The Loupe window, reviewing a branch">
+    <figure class="window" aria-label="The Pilcrow window, reviewing a branch">
       <div class="window-body">
         <aside class="w-sidebar">
           <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="repo">
             <svg class="repo-mark" aria-hidden="true"><use href="#mark"/></svg>
             <div>
-              <b>loupe-sample</b>
+              <b>pilcrow-sample</b>
               <small>demo → master</small>
             </div>
           </div>
@@ -213,7 +213,7 @@
       <path d="M16 38h30" class="art-del"/><path d="M72 38h34" class="art-add"/>
     </svg>
     <h3>What you haven't committed</h3>
-    <p>Open a repository and see every change in your working tree, untracked files included. Loupe keeps up as you save, and leaves the files you've already read alone.</p>
+    <p>Open a repository and see every change in your working tree, untracked files included. Pilcrow keeps up as you save, and leaves the files you've already read alone.</p>
   </div>
   <div class="card">
     <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
@@ -228,7 +228,7 @@
 
 <section class="agents" id="agents">
   <h2>Ask the agent you already use.</h2>
-  <p class="section-lede">Select lines in the diff and type a question, or ask for a change. Loupe hands the lines to the coding agent you picked when you first opened it, running the command-line tool already on your Mac and signed in as you. Changes come back as a diff you accept or reject.</p>
+  <p class="section-lede">Select lines in the diff and type a question, or ask for a change. Pilcrow hands the lines to the coding agent you picked when you first opened it, running the command-line tool already on your Mac and signed in as you. Changes come back as a diff you accept or reject.</p>
   <ul class="agent-list">
     <li><span class="glyph ready" aria-hidden="true"></span><div><b>Claude Code</b><small><code>claude</code></small></div></li>
     <li><span class="glyph ready" aria-hidden="true"></span><div><b>Codex</b><small><code>codex</code></small></div></li>
@@ -243,7 +243,7 @@
 
 <section class="moments" id="moments">
   <h2>Space only where something happens.</h2>
-  <p class="section-lede">Most of Loupe is plain grey, like the moon's surface. A small picture appears only when the app has something to tell you.</p>
+  <p class="section-lede">Most of Pilcrow is plain grey, like the moon's surface. A small picture appears only when the app has something to tell you.</p>
   <div class="moment-grid">
     <figure>
       <svg viewBox="0 0 120 72" aria-hidden="true">
@@ -312,20 +312,20 @@
   <div class="facts">
     <div><h3>Native, top to bottom</h3><p>SwiftUI and AppKit with the system's Liquid Glass. No web views, no imitation controls.</p></div>
     <div><h3>Smooth on large diffs</h3><p>Diff rows are drawn directly with Core Text. Git, parsing and highlighting run off the main thread.</p></div>
-    <div><h3>Day and night</h3><p>Loupe follows your Mac's appearance: the moon's night side in Dark Mode, its day side in Light Mode. So does this page.</p></div>
+    <div><h3>Day and night</h3><p>Pilcrow follows your Mac's appearance: the moon's night side in Dark Mode, its day side in Light Mode. So does this page.</p></div>
   </div>
 </section>
 
 <section class="install" id="install">
-  <h2>Opening Loupe the first time.</h2>
-  <p class="section-lede">Loupe isn't signed with an Apple Developer ID yet, so macOS asks you to allow it once. After that it opens like any other app.</p>
+  <h2>Opening Pilcrow the first time.</h2>
+  <p class="section-lede">Pilcrow isn't signed with an Apple Developer ID yet, so macOS asks you to allow it once. After that it opens like any other app.</p>
   <ol class="steps">
-    <li class="card"><span class="step">1</span><h3>Install</h3><p><a href="https://sohanjain.gumroad.com/l/znsft">Get Loupe</a> for any price you like, open Loupe.dmg and drag Loupe to Applications.</p></li>
-    <li class="card"><span class="step">2</span><h3>Open it once</h3><p>macOS says it can't verify Loupe. Click Done.</p></li>
-    <li class="card"><span class="step">3</span><h3>Allow it</h3><p>In System Settings, open Privacy &amp; Security, scroll down and click Open Anyway next to Loupe. Confirm with Touch ID or your password.</p></li>
+    <li class="card"><span class="step">1</span><h3>Install</h3><p><a href="https://sohanjain.gumroad.com/l/znsft">Get Pilcrow</a> for any price you like, open Pilcrow.dmg and drag Pilcrow to Applications.</p></li>
+    <li class="card"><span class="step">2</span><h3>Open it once</h3><p>macOS says it can't verify Pilcrow. Click Done.</p></li>
+    <li class="card"><span class="step">3</span><h3>Allow it</h3><p>In System Settings, open Privacy &amp; Security, scroll down and click Open Anyway next to Pilcrow. Confirm with Touch ID or your password.</p></li>
   </ol>
-  <p class="terminal">Prefer Terminal? Run this once instead:<br><code>xattr -dr com.apple.quarantine /Applications/Loupe.app</code></p>
-  <p class="terminal">Every version, with its checksum, is on the <a href="https://github.com/sohandotgit/loupe-site/releases">releases page</a>.</p>
+  <p class="terminal">Prefer Terminal? Run this once instead:<br><code>xattr -dr com.apple.quarantine /Applications/Pilcrow.app</code></p>
+  <p class="terminal">Every version, with its checksum, is on the <a href="https://github.com/sohandotgit/pilcrow-site/releases">releases page</a>.</p>
 </section>
 
 </main>
@@ -334,7 +334,7 @@
   <div class="foot-phases" aria-hidden="true">
     <span class="phase new"></span><span class="phase" style="--lit:.25"></span><span class="phase" style="--lit:.5"></span><span class="phase" style="--lit:.75"></span><span class="phase" style="--lit:1"></span>
   </div>
-  <p><b>Loupe</b> · A git diff reviewer for macOS 26. In early development.</p>
+  <p><b>Pilcrow</b> · A git diff reviewer for macOS 26. In early development.</p>
 </footer>
 
 </body>
