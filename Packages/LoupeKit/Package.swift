@@ -96,7 +96,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ReviewFeatureTests",
-            dependencies: ["ReviewFeature", "AgentKit", "DiffModel"],
+            dependencies: ["ReviewFeature", "AgentKit", "DiffModel", "DiffTextView"],
             swiftSettings: strictSettings
         ),
     ]

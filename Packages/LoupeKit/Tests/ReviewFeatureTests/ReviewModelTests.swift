@@ -1,5 +1,6 @@
 import AgentKit
 import DiffModel
+import DiffTextView
 import Foundation
 import Testing
 
