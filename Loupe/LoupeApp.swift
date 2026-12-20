@@ -1,4 +1,5 @@
 import AgentKit
+import AppKit
 import DiffFeature
 import GitKit
 import ReviewFeature
@@ -33,6 +34,14 @@ private struct ReviewWindow: View {
     var body: some View {
         DiffScreen(model: model, review: review)
             .task {
+                #if DEBUG
+                // For checking both appearances without changing the system's: -LoupeAppearance dark|light
+                switch UserDefaults.standard.string(forKey: "LoupeAppearance") {
+                case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+                case "light": NSApp.appearance = NSAppearance(named: .aqua)
+                default: break
+                }
+                #endif
                 guard model.repository == nil, !lastRepositoryPath.isEmpty else { return }
                 model.open(URL(fileURLWithPath: lastRepositoryPath, isDirectory: true))
             }
