@@ -8,7 +8,7 @@ The page is published with GitHub Pages from a separate public repository, becau
 private. To update it, change the files here and copy `index.html`, `style.css` and `favicon.svg`
 to that repository.
 
-The download button links to `releases/latest/download/Loupe.dmg` on that repository. The release
+The download button opens the Gumroad product (pay what you want, $0 allowed), which delivers `releases/latest/download/Loupe.dmg` from that repository. The release
 workflow (`.github/workflows/release.yml`) publishes a new `Loupe.dmg` there for each version tag.
 The "Opening Loupe the first time" section is only needed while builds are ad-hoc signed; remove it
 once releases are signed with a Developer ID and notarized.
