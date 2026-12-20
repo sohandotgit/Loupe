@@ -4,7 +4,7 @@ import DiffModel
 
 /// A scroll view holding a ``SideBySideDiffView`` that always matches its width.
 public final class DiffScrollView: NSScrollView {
-    private let diffView = SideBySideDiffView()
+    let diffView = SideBySideDiffView()
 
     init() {
         super.init(frame: .zero)

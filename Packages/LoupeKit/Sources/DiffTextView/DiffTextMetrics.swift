@@ -30,9 +30,15 @@ struct DiffTextMetrics {
     /// Space between a line number and the text column.
     var gutterPadding: CGFloat { 8 }
 
-    /// Widens or narrows the gutter so `digits`-digit line numbers fit, with room on the left.
+    /// Room at the gutter's leading edge for the ask button that appears on hover.
+    var buttonLane: CGFloat { 24 }
+
+    /// Side of the square ask button.
+    var buttonSize: CGFloat { 16 }
+
+    /// Widens or narrows the gutter so `digits`-digit line numbers fit after the button lane.
     mutating func fitGutter(toDigits digits: Int) {
-        gutterWidth = (characterWidth * CGFloat(max(digits, 3)) + gutterPadding * 2).rounded(.up)
+        gutterWidth = (buttonLane + characterWidth * CGFloat(max(digits, 3)) + gutterPadding).rounded(.up)
     }
 
     /// Where text sits in a line of ``lineHeight``: centred on its glyph height.

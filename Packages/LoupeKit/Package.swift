@@ -60,7 +60,7 @@ let package = Package(
 
         .target(
             name: "DiffFeature",
-            dependencies: ["DiffModel", "GitKit", "DesignSystem", "DiffTextView"],
+            dependencies: ["DiffModel", "GitKit", "AgentKit", "DesignSystem", "DiffTextView", "ReviewFeature"],
             swiftSettings: mainActorSettings
         ),
         .target(
@@ -92,6 +92,11 @@ let package = Package(
         .testTarget(
             name: "DiffFeatureTests",
             dependencies: ["DiffFeature", "DiffModel", "GitKit"],
+            swiftSettings: strictSettings
+        ),
+        .testTarget(
+            name: "ReviewFeatureTests",
+            dependencies: ["ReviewFeature", "AgentKit", "DiffModel", "DiffTextView"],
             swiftSettings: strictSettings
         ),
     ]
