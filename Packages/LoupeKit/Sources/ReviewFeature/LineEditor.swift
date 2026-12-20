@@ -22,6 +22,11 @@ struct LineEditor: View {
         return CGFloat(visible) * Self.lineHeight + 12
     }
 
+    private func save() {
+        guard !isUnchanged else { return }
+        review.saveEdit()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             Text("Editing \(lines.lineDescription.lowercased()) of \(lines.path)")
@@ -30,7 +35,7 @@ struct LineEditor: View {
                 .lineLimit(1)
                 .truncationMode(.head)
                 .padding(.horizontal, Spacing.xSmall)
-            CodeTextView(text: $review.editText, onCancel: review.stopEditing)
+            CodeTextView(text: $review.editText, onSave: save, onCancel: review.stopEditing)
                 .frame(height: editorHeight)
                 .background(Color(nsColor: Palette.well), in: .rect(cornerRadius: 8))
                 .accessibilityLabel("Code")
@@ -48,7 +53,7 @@ struct LineEditor: View {
                 Spacer()
                 Button("Cancel", action: review.stopEditing)
                     .keyboardShortcut(.cancelAction)
-                Button("Save", action: review.saveEdit)
+                Button("Save", action: save)
                     .buttonStyle(.glassProminent)
                     .keyboardShortcut("s")
                     .disabled(isUnchanged || review.isSavingEdit)
@@ -57,7 +62,8 @@ struct LineEditor: View {
             .controlSize(.small)
         }
         .padding(Spacing.small + 2)
-        .frame(width: 560)
+        // As wide as the code allows: the diff narrows it to fit the new side.
+        .frame(minWidth: 320, idealWidth: 560, maxWidth: 560)
         .glassEffect(AskBox.glass, in: .rect(cornerRadius: 14))
     }
 }
@@ -65,16 +71,25 @@ struct LineEditor: View {
 /// A plain-text code editor: monospaced, with undo, and none of the smart substitutions that suit prose.
 struct CodeTextView: NSViewRepresentable {
     @Binding var text: String
+    let onSave: () -> Void
     let onCancel: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSTextView.scrollableTextView()
+        let scrollView = NSScrollView()
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
-        guard let textView = scrollView.documentView as? NSTextView else { return scrollView }
+        let textView = SavingTextView(usingTextLayoutManager: true)
+        textView.autoresizingMask = [.width]
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.minSize = .zero
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+        textView.textContainer?.widthTracksTextView = true
+        textView.onSave = { [coordinator = context.coordinator] in coordinator.parent.onSave() }
+        scrollView.documentView = textView
         textView.isRichText = false
         textView.importsGraphics = false
         textView.allowsUndo = true
@@ -104,6 +119,20 @@ struct CodeTextView: NSViewRepresentable {
         context.coordinator.parent = self
         guard let textView = scrollView.documentView as? NSTextView, textView.string != text else { return }
         textView.string = text
+    }
+
+    /// Saves on ⌘S itself, since the editor sits inside the diff rather than a document window.
+    final class SavingTextView: NSTextView {
+        var onSave: () -> Void = {}
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if modifiers == .command, event.charactersIgnoringModifiers == "s" {
+                onSave()
+                return true
+            }
+            return super.performKeyEquivalent(with: event)
+        }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {

@@ -61,8 +61,10 @@ extension SideBySideDiffView {
             }
         }
         let maxX = minX(of: side) + width(of: side) - Self.accessoryGap
-        origin.x = max(minX(of: side) + Self.accessoryGap, min(origin.x, maxX - size.width))
-        return NSRect(origin: origin, size: size).integral
+        // An accessory wider than its side, such as the line editor, shrinks to fit; SwiftUI lays it out anew.
+        let fitted = NSSize(width: min(size.width, width(of: side) - Self.accessoryGap * 2), height: size.height)
+        origin.x = max(minX(of: side) + Self.accessoryGap, min(origin.x, maxX - fitted.width))
+        return NSRect(origin: origin, size: fitted).integral
     }
 
     /// The top-left of the character at `position`, in view coordinates.
