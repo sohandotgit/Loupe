@@ -3,23 +3,75 @@ import DesignSystem
 import DiffModel
 import SwiftUI
 
-/// An editor under the selected lines, for rewriting them by hand.
+/// The editor for rewriting lines by hand: a large card over the window, with everything behind it blurred.
 ///
-/// Saving writes straight to the file in the working tree, and the diff is read again.
+/// It opens holding the lines the reviewer picked, with any characters they selected still selected,
+/// so they can type straight over them. Saving writes to the file in the working tree, and the diff
+/// is read again.
+public struct LineEditorOverlay: View {
+    @Bindable private var review: ReviewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(review: ReviewModel) {
+        self.review = review
+    }
+
+    public var body: some View {
+        ZStack {
+            if let lines = review.editing {
+                BlurredBackdrop()
+                    // Clicks behind the editor go nowhere, so a stray one can't drop the edit.
+                    .contentShape(.rect)
+                    .onTapGesture {}
+                    .transition(.opacity)
+                LineEditor(review: review, lines: lines)
+                    .padding(.horizontal, 64)
+                    .padding(.vertical, 48)
+                    .transition(.scale(scale: 0.97).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: review.editing)
+        .tint(Color(nsColor: Palette.accent))
+    }
+}
+
+/// The window's content blurred and dimmed, behind the editor.
+private struct BlurredBackdrop: View {
+    var body: some View {
+        WithinWindowBlur()
+            .overlay(Color(nsColor: Palette.ground).opacity(0.35))
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+}
+
+/// A system material that blurs the views behind it in the same window.
+private struct WithinWindowBlur: NSViewRepresentable {
+    func makeNSView(context _: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.blendingMode = .withinWindow
+        view.material = .fullScreenUI
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_: NSVisualEffectView, context _: Context) {}
+}
+
+/// The editor card: which file and lines, the code, and Cancel and Save.
 struct LineEditor: View {
-    /// Lines shown before the editor scrolls.
-    static let visibleLineRange = 3...16
-    static let lineHeight: CGFloat = 16
+    static let maxSize = CGSize(width: 980, height: 760)
 
     @Bindable var review: ReviewModel
     let lines: EditableLines
 
     private var isUnchanged: Bool { review.editText == lines.text }
 
-    private var editorHeight: CGFloat {
-        let count = review.editText.count { $0 == "\n" } + 1
-        let visible = min(max(count, Self.visibleLineRange.lowerBound), Self.visibleLineRange.upperBound)
-        return CGFloat(visible) * Self.lineHeight + 12
+    private var fileName: String { lines.path.split(separator: "/").last.map(String.init) ?? lines.path }
+
+    private var directory: String {
+        guard let slash = lines.path.lastIndex(of: "/") else { return "" }
+        return String(lines.path[..<slash])
     }
 
     private func save() {
@@ -28,132 +80,73 @@ struct LineEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.small) {
-            Text("Editing \(lines.lineDescription.lowercased()) of \(lines.path)")
-                .font(.caption)
+        VStack(spacing: 0) {
+            header
+            Divider()
+            CodeTextView(
+                text: $review.editText, firstLineNumber: lines.lineNumbers.lowerBound,
+                initialSelection: lines.selectedRange, onSave: save, onCancel: review.stopEditing
+            )
+            .accessibilityLabel("Code")
+            Divider()
+            footer
+        }
+        .frame(maxWidth: Self.maxSize.width, maxHeight: Self.maxSize.height)
+        .background(Color(nsColor: Palette.surface))
+        .clipShape(.rect(cornerRadius: 14))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(Color(nsColor: Palette.separator))
+        }
+        .shadow(color: .black.opacity(0.22), radius: 28, y: 14)
+    }
+
+    private var header: some View {
+        HStack(spacing: Spacing.small) {
+            Image(systemName: "pencil")
                 .foregroundStyle(.secondary)
+            Text(fileName)
+                .fontWeight(.medium)
+            Text(directory)
+                .foregroundStyle(.tertiary)
                 .lineLimit(1)
                 .truncationMode(.head)
-                .padding(.horizontal, Spacing.xSmall)
-            CodeTextView(text: $review.editText, onSave: save, onCancel: review.stopEditing)
-                .frame(height: editorHeight)
-                .background(Color(nsColor: Palette.well), in: .rect(cornerRadius: 8))
-                .accessibilityLabel("Code")
+            Spacer(minLength: Spacing.small)
+            Text(lines.lineDescription)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, Spacing.large)
+        .frame(height: 44)
+    }
+
+    private var footer: some View {
+        HStack(spacing: Spacing.small) {
             if let error = review.editError {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .font(.caption)
+                    .font(.callout)
                     .foregroundStyle(Color(nsColor: Palette.deletion))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
+            } else {
+                Text("Saving writes these lines to the file.")
+                    .font(.callout)
+                    .foregroundStyle(.tertiary)
             }
-            HStack(spacing: Spacing.small) {
-                if review.isSavingEdit {
-                    ProgressView()
-                        .controlSize(.mini)
-                }
-                Spacer()
-                Button("Cancel", action: review.stopEditing)
-                    .keyboardShortcut(.cancelAction)
-                Button("Save", action: save)
-                    .buttonStyle(.glassProminent)
-                    .keyboardShortcut("s")
-                    .disabled(isUnchanged || review.isSavingEdit)
-                    .help("Write these lines to the file (⌘S)")
+            Spacer(minLength: Spacing.small)
+            if review.isSavingEdit {
+                ProgressView()
+                    .controlSize(.small)
             }
-            .controlSize(.small)
+            Button("Cancel", action: review.stopEditing)
+                .keyboardShortcut(.cancelAction)
+            Button("Save", action: save)
+                .buttonStyle(.glassProminent)
+                .keyboardShortcut("s")
+                .disabled(isUnchanged || review.isSavingEdit)
+                .help("Write these lines to the file (⌘S)")
         }
-        .padding(Spacing.small + 2)
-        // As wide as the code allows: the diff narrows it to fit the new side.
-        .frame(minWidth: 320, idealWidth: 560, maxWidth: 560)
-        .glassEffect(AskBox.glass, in: .rect(cornerRadius: 14))
-    }
-}
-
-/// A plain-text code editor: monospaced, with undo, and none of the smart substitutions that suit prose.
-struct CodeTextView: NSViewRepresentable {
-    @Binding var text: String
-    let onSave: () -> Void
-    let onCancel: () -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
-        scrollView.drawsBackground = false
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
-        let textView = SavingTextView(usingTextLayoutManager: true)
-        textView.autoresizingMask = [.width]
-        textView.isVerticallyResizable = true
-        textView.isHorizontallyResizable = false
-        textView.minSize = .zero
-        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
-        textView.textContainer?.widthTracksTextView = true
-        textView.onSave = { [coordinator = context.coordinator] in coordinator.parent.onSave() }
-        scrollView.documentView = textView
-        textView.isRichText = false
-        textView.importsGraphics = false
-        textView.allowsUndo = true
-        textView.usesFindBar = true
-        textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.isAutomaticDashSubstitutionEnabled = false
-        textView.isAutomaticTextReplacementEnabled = false
-        textView.isAutomaticSpellingCorrectionEnabled = false
-        textView.isContinuousSpellCheckingEnabled = false
-        textView.isAutomaticLinkDetectionEnabled = false
-        textView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        textView.textColor = Palette.text
-        textView.insertionPointColor = Palette.accent
-        textView.drawsBackground = false
-        textView.textContainerInset = NSSize(width: 4, height: 6)
-        textView.string = text
-        textView.delegate = context.coordinator
-        // Focus the editor once it's in the window, with the caret at the end of the lines.
-        DispatchQueue.main.async {
-            textView.window?.makeFirstResponder(textView)
-            textView.setSelectedRange(NSRange(location: (textView.string as NSString).length, length: 0))
-        }
-        return scrollView
-    }
-
-    func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        context.coordinator.parent = self
-        guard let textView = scrollView.documentView as? NSTextView, textView.string != text else { return }
-        textView.string = text
-    }
-
-    /// Saves on ⌘S itself, since the editor sits inside the diff rather than a document window.
-    final class SavingTextView: NSTextView {
-        var onSave: () -> Void = {}
-
-        override func performKeyEquivalent(with event: NSEvent) -> Bool {
-            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            if modifiers == .command, event.charactersIgnoringModifiers == "s" {
-                onSave()
-                return true
-            }
-            return super.performKeyEquivalent(with: event)
-        }
-    }
-
-    final class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: CodeTextView
-
-        init(_ parent: CodeTextView) {
-            self.parent = parent
-        }
-
-        func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
-            parent.text = textView.string
-        }
-
-        func textView(_: NSTextView, doCommandBy selector: Selector) -> Bool {
-            // Escape would offer word completions; here it closes the editor, like the ask box.
-            guard
-                selector == #selector(NSResponder.cancelOperation(_:)) || selector == #selector(NSTextView.complete(_:))
-            else { return false }
-            parent.onCancel()
-            return true
-        }
+        .padding(.horizontal, Spacing.large)
+        .frame(height: 52)
     }
 }

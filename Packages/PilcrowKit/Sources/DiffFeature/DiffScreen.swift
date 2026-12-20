@@ -40,6 +40,8 @@ public struct DiffScreen: View {
     }
 
     private var hasRepository: Bool { model.repository != nil }
+    /// While editing by hand, the toolbar waits, so nothing moves the diff under the editor.
+    private var isEditing: Bool { review.editing != nil }
     private var hasDiff: Bool { model.selectedFile != nil }
     private var showsSidebar: Bool { isSidebarVisible && hasRepository }
     private var showsThread: Bool {
@@ -69,6 +71,8 @@ public struct DiffScreen: View {
                 .frame(width: Self.moonSize.width, height: Self.moonSize.height)
         }
         .background(LunarBackground())
+        // Editing by hand takes over the window: the editor floats over everything, blurred behind it.
+        .overlay { LineEditorOverlay(review: review) }
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsThread)
         .onChange(of: hasDiff) { _, hasDiff in
@@ -136,7 +140,7 @@ public struct DiffScreen: View {
                 isSidebarVisible.toggle()
             }
             .keyboardShortcut("s", modifiers: [.command, .control])
-            .disabled(!hasRepository)
+            .disabled(!hasRepository || isEditing)
             .help(showsSidebar ? "Hide the files" : "Show the files")
         }
         ToolbarItem(placement: .navigation) {
@@ -144,6 +148,7 @@ public struct DiffScreen: View {
                 isImporterPresented = true
             }
             .keyboardShortcut("o")
+            .disabled(isEditing)
             .help("Open a Git repository")
         }
         ToolbarItem(placement: .primaryAction) {
@@ -151,7 +156,7 @@ public struct DiffScreen: View {
                 model.refresh()
             }
             .keyboardShortcut("r")
-            .disabled(model.repository == nil || model.isLoading)
+            .disabled(model.repository == nil || model.isLoading || isEditing)
             .help("Read the changes again")
         }
         ToolbarItem(placement: .primaryAction) {
@@ -159,7 +164,7 @@ public struct DiffScreen: View {
                 if hasDiff { isInspectorPresented.toggle() } else { revealsThreadWithoutDiff.toggle() }
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
-            .disabled(!hasRepository)
+            .disabled(!hasRepository || isEditing)
             .help(showsThread ? "Hide the thread" : "Show the thread")
         }
     }

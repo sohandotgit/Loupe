@@ -5,8 +5,10 @@ public struct EditableLines: Hashable, Sendable {
     public let lineNumbers: ClosedRange<Int>
     /// The lines' text as the diff shows it, to check the file still holds them before writing.
     public let lines: [String]
-    /// The characters the reviewer picked within ``text``, as UTF-16 offsets, when they selected text
-    /// rather than whole lines. The editor opens with them selected, ready to be typed over.
+    /// The characters the reviewer picked within ``text``, as UTF-16 offsets.
+    ///
+    /// Only set when they selected text rather than whole lines. The editor opens with these characters
+    /// selected, ready to be typed over.
     public let selectedRange: Range<Int>?
 
     public init(path: String, lineNumbers: ClosedRange<Int>, lines: [String], selectedRange: Range<Int>? = nil) {
@@ -65,9 +67,10 @@ extension SideBySideDocument {
 }
 
 extension String {
-    /// The UTF-16 offset of the character `column` columns in, with tabs drawn
-    /// ``SideBySideDocument/tabWidth`` wide. A column inside a tab moves to the tab's start, or to its end
-    /// when `roundingUp`.
+    /// The UTF-16 offset of the character `column` columns in.
+    ///
+    /// Tabs are drawn ``SideBySideDocument/tabWidth`` wide. A column inside a tab moves to the tab's
+    /// start, or to its end when `roundingUp`.
     fileprivate func utf16Offset(atColumn column: Int, roundingUp: Bool) -> Int {
         var columns = 0
         var offset = 0
