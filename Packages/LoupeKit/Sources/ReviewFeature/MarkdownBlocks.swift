@@ -1,3 +1,5 @@
+import Foundation
+
 /// Splits an agent's Markdown answer into the blocks the thread draws differently.
 ///
 /// Inline styles (bold, code spans, links) are left to `AttributedString`; this only finds what it
