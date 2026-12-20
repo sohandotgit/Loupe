@@ -82,7 +82,7 @@ struct CodeTextView: NSViewRepresentable {
             textView.isAutomaticSpellingCorrectionEnabled = false
             textView.isContinuousSpellCheckingEnabled = false
             textView.isAutomaticLinkDetectionEnabled = false
-            textView.font = Self.font
+            textView.font = CodeTextView.font
             textView.textColor = Palette.text
             textView.insertionPointColor = Palette.accent
             textView.drawsBackground = false
