@@ -130,7 +130,7 @@ struct CodeTextView: NSViewRepresentable {
             }
         }
 
-        /// The leading spaces and tabs of the line holding `range`'s start.
+        /// The leading spaces and tabs of the line where `range` starts.
         static func indentation(before range: NSRange, in text: String) -> String {
             let string = text as NSString
             let line = string.lineRange(for: NSRange(location: range.location, length: 0))
