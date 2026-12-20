@@ -10,7 +10,8 @@ import UniformTypeIdentifiers
 /// floats between them in a rounded card, so the window reads as one surface rather than three
 /// panes. Both sides slide away with the toolbar buttons or their shortcuts, and the card grows
 /// into the space. Until a repository is open neither side has anything to show, so the welcome
-/// sits alone on the ground; the sides come back as they were left once one opens.
+/// sits alone on the ground. While no diff is on screen, such as when there are no changes, both
+/// sides stay hidden unless asked for; they come back as they were left once a diff shows.
 public struct DiffScreen: View {
     static let sidebarWidth: CGFloat = 250
     static let threadWidth: CGFloat = 300
@@ -18,8 +19,12 @@ public struct DiffScreen: View {
     static let moonSize = CGSize(width: 540, height: 140)
 
     private let model: DiffScreenModel
+    /// Whether each side shows alongside a diff.
     @State private var isSidebarVisible = true
     @State private var isInspectorPresented = true
+    /// Whether each side was asked for while no diff is on screen. Cleared when a diff shows.
+    @State private var revealsSidebarWithoutDiff = false
+    @State private var revealsThreadWithoutDiff = false
     @State private var isImporterPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,8 +33,13 @@ public struct DiffScreen: View {
     }
 
     private var hasRepository: Bool { model.repository != nil }
-    private var showsSidebar: Bool { isSidebarVisible && hasRepository }
-    private var showsThread: Bool { isInspectorPresented && hasRepository }
+    private var hasDiff: Bool { model.selectedFile != nil }
+    private var showsSidebar: Bool {
+        hasRepository && (hasDiff ? isSidebarVisible : revealsSidebarWithoutDiff)
+    }
+    private var showsThread: Bool {
+        hasRepository && (hasDiff ? isInspectorPresented : revealsThreadWithoutDiff)
+    }
 
     public var body: some View {
         HStack(spacing: 0) {
@@ -56,6 +66,12 @@ public struct DiffScreen: View {
         .background(LunarBackground())
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsSidebar)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: showsThread)
+        .onChange(of: hasDiff) { _, hasDiff in
+            if hasDiff {
+                revealsSidebarWithoutDiff = false
+                revealsThreadWithoutDiff = false
+            }
+        }
         .navigationTitle(model.title)
         // The sidebar's header names the repository and branches; the toolbar repeats them only while it's hidden.
         .navigationSubtitle(showsSidebar ? "" : model.subtitle)
@@ -80,11 +96,11 @@ public struct DiffScreen: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button("Files", systemImage: "sidebar.leading") {
-                isSidebarVisible.toggle()
+                if hasDiff { isSidebarVisible.toggle() } else { revealsSidebarWithoutDiff.toggle() }
             }
             .keyboardShortcut("s", modifiers: [.command, .control])
             .disabled(!hasRepository)
-            .help(isSidebarVisible ? "Hide the files" : "Show the files")
+            .help(showsSidebar ? "Hide the files" : "Show the files")
         }
         ToolbarItem(placement: .navigation) {
             Button("Open Repository…", systemImage: "folder") {
@@ -103,11 +119,11 @@ public struct DiffScreen: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Button("Thread", systemImage: "sidebar.trailing") {
-                isInspectorPresented.toggle()
+                if hasDiff { isInspectorPresented.toggle() } else { revealsThreadWithoutDiff.toggle() }
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
             .disabled(!hasRepository)
-            .help(isInspectorPresented ? "Hide the thread" : "Show the thread")
+            .help(showsThread ? "Hide the thread" : "Show the thread")
         }
     }
 }
