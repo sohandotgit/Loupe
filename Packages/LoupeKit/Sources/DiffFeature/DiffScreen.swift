@@ -56,7 +56,7 @@ public struct DiffScreen: View {
             DiffDetail(model: model, review: review, openRepository: { isImporterPresented = true })
                 .frame(maxWidth: .infinity)
             if showsThread {
-                ThreadPanel(review: review, reveal: reveal)
+                ThreadPanel(review: review, reveal: reveal, showFile: showFile)
                     .frame(width: Self.threadWidth)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
@@ -82,6 +82,10 @@ public struct DiffScreen: View {
             if pendingReveal?.path != fileID { review.clearSelection() }
         }
         .onChange(of: model.document?.id) { applyPendingReveal() }
+        .onChange(of: review.workingTreeVersion) {
+            // The agent edited files, or a change was committed or rejected.
+            model.refresh()
+        }
         .navigationTitle(model.title)
         // The sidebar's header names the repository and branches; the toolbar repeats them only while it's hidden.
         .navigationSubtitle(showsSidebar ? "" : model.subtitle)
@@ -99,6 +103,7 @@ public struct DiffScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Coming back from an editor or terminal is when changes appear.
             model.refresh()
+            review.refreshChanges()
         }
     }
 
@@ -108,6 +113,12 @@ public struct DiffScreen: View {
         pendingReveal = anchor
         model.select(fileID: anchor.path)
         applyPendingReveal()
+    }
+
+    /// Brings up a file's diff, if it's in the diff on screen.
+    private func showFile(_ path: String) {
+        guard model.snapshot?.files.contains(where: { $0.id == path }) == true else { return }
+        model.select(fileID: path)
     }
 
     private func applyPendingReveal() {
@@ -157,6 +168,6 @@ public struct DiffScreen: View {
 #Preview {
     let model = DiffScreenModel(git: PreviewGitService())
     model.open(URL(fileURLWithPath: "/tmp/orbit"))
-    return DiffScreen(model: model, review: ReviewModel(agent: PreviewAgent()))
+    return DiffScreen(model: model, review: ReviewModel(agent: PreviewAgent(), changes: PreviewGitService()))
         .frame(width: 1200, height: 760)
 }

@@ -1,7 +1,7 @@
 import DiffModel
 import Foundation
 
-/// Writes the message an agent gets for a question about selected code.
+/// Writes the message an agent gets for a question about selected code, or a change to it.
 enum AskPrompt {
     /// Longest excerpt sent as is; the agent can read the file for the rest.
     static let excerptLineLimit = 300
@@ -11,6 +11,33 @@ enum AskPrompt {
 
     /// The first message of a thread: how to answer, where the code is, the code and its diff, then the question.
     static func opening(question: String, anchor: DiffAnchor) -> String {
+        """
+        I’m reviewing a code change in this repository and have a question about some code in it. \
+        Read files in the repository if you need more context, but don’t change anything. \
+        Answer concisely in Markdown, and point to code by file and line.
+
+        \(selectedCode(anchor))
+
+        Question: \(question)
+        """
+    }
+
+    /// The first message of a change: what may be edited, the code and its diff, then what to change.
+    static func change(request: String, anchor: DiffAnchor) -> String {
+        """
+        I’m reviewing a code change in this repository and want you to change some code in it. \
+        Make the change by editing files in the repository directly. Keep it to what I ask, and change \
+        other code only where it has to change along with it. Don’t run commands and don’t commit; \
+        I’ll review your edits as a diff. When you’re done, say in one or two sentences what you changed.
+
+        \(selectedCode(anchor))
+
+        Change: \(request)
+        """
+    }
+
+    /// Where the selection is, its code, and the diff around it.
+    private static func selectedCode(_ anchor: DiffAnchor) -> String {
         let version = anchor.side == .new ? "the new version (after the change)" : "the old version (before the change)"
         let what =
             anchor.isPartial ? "Selected text from \(anchor.lineDescription.lowercased())" : anchor.lineDescription
@@ -22,10 +49,6 @@ enum AskPrompt {
             lines = Array(lines.prefix(excerptLineLimit))
         }
         return """
-            I’m reviewing a code change in this repository and have a question about some code in it. \
-            Read files in the repository if you need more context, but don’t change anything. \
-            Answer concisely in Markdown, and point to code by file and line.
-
             File: \(anchor.path)
             \(what) of \(version):
 
@@ -38,8 +61,6 @@ enum AskPrompt {
             ```diff
             \(anchor.diffContext)
             ```
-
-            Question: \(question)
             """
     }
 

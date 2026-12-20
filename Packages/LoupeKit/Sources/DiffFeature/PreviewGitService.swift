@@ -32,3 +32,20 @@ struct PreviewGitService: GitServicing {
         return DiffSnapshot(source: source, files: UnifiedDiffParser().parse(diff), commitCount: 7)
     }
 }
+
+extension PreviewGitService: ChangeTracking, LineEditing {
+    func checkpoint(_ repository: Repository) async throws(GitError) -> Checkpoint {
+        Checkpoint(repository: repository, tree: "preview")
+    }
+
+    func change(since checkpoint: Checkpoint) async throws(GitError) -> WorkingTreeChange {
+        let files = try await snapshot(of: .workingTree, in: checkpoint.repository).files
+        return WorkingTreeChange(
+            checkpoint: checkpoint, tree: "edited", files: files,
+            paths: files.map { .init(status: .modified, path: $0.path) }, canCommitAlone: true)
+    }
+
+    func commit(_: WorkingTreeChange, message _: String) async throws(GitError) -> String { "1a2b3c4" }
+    func revert(_: WorkingTreeChange) async throws(GitError) {}
+    func replace(_: EditableLines, with _: String, in _: Repository) async throws(GitError) {}
+}

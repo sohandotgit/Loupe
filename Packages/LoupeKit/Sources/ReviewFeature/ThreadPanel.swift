@@ -7,11 +7,17 @@ import SwiftUI
 public struct ThreadPanel: View {
     private let review: ReviewModel
     private let reveal: (DiffAnchor) -> Void
+    private let showFile: (String) -> Void
 
-    /// - Parameter reveal: Shows a thread's lines in the diff.
-    public init(review: ReviewModel, reveal: @escaping (DiffAnchor) -> Void) {
+    /// - Parameters:
+    ///   - reveal: Shows a thread's lines in the diff.
+    ///   - showFile: Shows a file's diff, by path.
+    public init(
+        review: ReviewModel, reveal: @escaping (DiffAnchor) -> Void, showFile: @escaping (String) -> Void
+    ) {
         self.review = review
         self.reveal = reveal
+        self.showFile = showFile
     }
 
     public var body: some View {
@@ -25,13 +31,17 @@ public struct ThreadPanel: View {
                         .frame(width: 32, height: 32)
                 }
             } description: {
-                Text("Drag in the gutter to pick lines, or select text, then ask \(review.agentName) about it.")
+                Text(
+                    "Drag in the gutter to pick lines, or select text, then ask \(review.agentName) about it or have it make a change."
+                )
             }
         } else {
             ScrollView {
                 LazyVStack(spacing: Spacing.medium) {
                     ForEach(review.threads) { thread in
-                        ThreadCard(thread: thread, reveal: reveal, close: { review.close(thread) })
+                        ThreadCard(
+                            thread: thread, review: review, reveal: reveal, showFile: showFile,
+                            close: { review.close(thread) })
                     }
                 }
                 .padding(.horizontal, Spacing.medium)
@@ -47,20 +57,30 @@ public struct ThreadPanel: View {
 /// One thread: the lines it's about, each question with its answer, and a follow-up field.
 struct ThreadCard: View {
     let thread: ReviewThread
+    let review: ReviewModel
     let reveal: (DiffAnchor) -> Void
+    let showFile: (String) -> Void
     let close: () -> Void
     @State private var followUp = ""
+
+    private var followUpPlaceholder: String {
+        guard thread.kind == .change else { return "Ask a follow-up" }
+        return thread.changeStage.pendingChange == nil ? "Ask for another change" : "Refine this change"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
             header
             Excerpt(text: thread.anchor.excerpt)
             ForEach(thread.turns) { turn in
-                TurnView(turn: turn, agentName: thread.agentName, stop: thread.stop)
+                TurnView(turn: turn, agentName: thread.agentName, isChange: thread.kind == .change, stop: thread.stop)
             }
-            if !thread.isRunning {
+            if thread.kind == .change {
+                ChangeReview(thread: thread, showFile: showFile)
+            }
+            if review.canSend(in: thread) {
                 HStack(alignment: .bottom, spacing: Spacing.small) {
-                    TextField("Ask a follow-up", text: $followUp, axis: .vertical)
+                    TextField(followUpPlaceholder, text: $followUp, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
                         .lineLimit(1...6)
                         .onSubmit(sendFollowUp)
@@ -83,7 +103,7 @@ struct ThreadCard: View {
     }
 
     private func sendFollowUp() {
-        thread.send(followUp)
+        review.send(followUp, in: thread)
         followUp = ""
     }
 
@@ -93,6 +113,11 @@ struct ThreadCard: View {
                 reveal(thread.anchor)
             } label: {
                 HStack(spacing: Spacing.xSmall) {
+                    if thread.kind == .change {
+                        Image(systemName: "pencil")
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Change")
+                    }
                     Text(thread.anchor.fileName)
                         .fontWeight(.medium)
                     Text(lineLabel)

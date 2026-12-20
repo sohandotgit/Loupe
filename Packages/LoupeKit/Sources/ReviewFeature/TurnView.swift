@@ -5,6 +5,8 @@ import SwiftUI
 struct TurnView: View {
     let turn: ReviewTurn
     let agentName: String
+    /// Whether the turn asked for a change rather than a question.
+    var isChange = false
     let stop: () -> Void
 
     var body: some View {
@@ -17,16 +19,22 @@ struct TurnView: View {
                 case .text(let markdown):
                     MarkdownView(markdown: markdown)
                 case .tool(let summary):
-                    Label(summary, systemImage: "doc.text.magnifyingglass")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    ToolLine(summary: summary, systemImage: "doc.text.magnifyingglass")
+                case .edit(let summary):
+                    ToolLine(summary: summary, systemImage: "pencil")
                 }
             }
             status
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var runningText: String {
+        if isChange {
+            return turn.parts.contains { if case .edit = $0 { true } else { false } }
+                ? "\(agentName) is editing…" : "\(agentName) is reading…"
+        }
+        return turn.parts.isEmpty ? "\(agentName) is reading…" : "\(agentName) is answering…"
     }
 
     @ViewBuilder private var status: some View {
@@ -35,7 +43,7 @@ struct TurnView: View {
             HStack(spacing: Spacing.small) {
                 AgentStatusGlyph(.working)
                     .frame(width: 14, height: 14)
-                Text(turn.parts.isEmpty ? "\(agentName) is reading…" : "\(agentName) is answering…")
+                Text(runningText)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Stop", action: stop)
@@ -54,6 +62,20 @@ struct TurnView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
+    }
+}
+
+/// One file the agent read or edited.
+private struct ToolLine: View {
+    let summary: String
+    let systemImage: String
+
+    var body: some View {
+        Label(summary, systemImage: systemImage)
+            .font(.caption)
+            .foregroundStyle(.tertiary)
+            .lineLimit(1)
+            .truncationMode(.middle)
     }
 }
 

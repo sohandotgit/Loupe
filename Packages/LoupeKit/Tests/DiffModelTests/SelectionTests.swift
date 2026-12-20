@@ -105,4 +105,13 @@ extension SelectionTests {
             path: "Other.swift", side: .new, lineNumbers: 1...2, excerpt: "", isPartial: false, diffContext: "")
         #expect(document.selection(for: elsewhere) == nil)
     }
+
+    @Test func editableLinesAreTheWholeNewLines() throws {
+        let lines = try #require(document.editableLines(for: .lines(0, 4, side: .new)))
+        #expect(lines.path == "Sources/f.swift")
+        #expect(lines.lineNumbers == 10...12)
+        #expect(lines.lines == ["same", "new one", "tail"])
+        #expect(lines.text == "same\nnew one\ntail")
+        #expect(document.editableLines(for: .lines(0, 4, side: .old)) == nil)
+    }
 }

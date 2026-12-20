@@ -25,9 +25,9 @@ private struct ReviewWindow: View {
     @State private var review: ReviewModel
     @AppStorage("lastRepositoryPath") private var lastRepositoryPath = ""
 
-    init(git: any GitServicing, agent: any AgentProviding) {
+    init(git: any GitServicing & ChangeTracking & LineEditing, agent: any AgentProviding) {
         _model = State(initialValue: DiffScreenModel(git: git))
-        _review = State(initialValue: ReviewModel(agent: agent))
+        _review = State(initialValue: ReviewModel(agent: agent, changes: git))
     }
 
     var body: some View {

@@ -65,7 +65,7 @@ let package = Package(
         ),
         .target(
             name: "ReviewFeature",
-            dependencies: ["DiffModel", "AgentKit", "Persistence", "DesignSystem", "DiffTextView"],
+            dependencies: ["DiffModel", "GitKit", "AgentKit", "Persistence", "DesignSystem", "DiffTextView"],
             swiftSettings: mainActorSettings
         ),
         .target(
@@ -96,7 +96,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ReviewFeatureTests",
-            dependencies: ["ReviewFeature", "AgentKit", "DiffModel", "DiffTextView"],
+            dependencies: ["ReviewFeature", "AgentKit", "DiffModel", "DiffTextView", "GitKit"],
             swiftSettings: strictSettings
         ),
     ]

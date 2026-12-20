@@ -3,12 +3,15 @@ import Foundation
 /// Runs Claude Code in print mode and streams its JSON events.
 ///
 /// Questions are read-only: the agent may read and search the repository, and every tool that
-/// writes files or runs commands is turned off.
+/// writes files or runs commands is turned off. Changes may also edit files in the repository,
+/// which Claude Code accepts without asking; running commands stays off, so the agent can't commit.
 public actor ClaudeCodeProvider: AgentProviding {
     /// Tools the agent may use to answer a question.
     static let readOnlyTools = ["Read", "Grep", "Glob"]
-    /// Tools that change files, run commands or reach the network, refused while asking.
-    static let refusedTools = ["Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task"]
+    /// Tools that edit files, added for a change.
+    static let editingTools = ["Edit", "MultiEdit", "Write", "NotebookEdit"]
+    /// Tools that run commands, start other agents or reach the network, always refused.
+    static let commandTools = ["Bash", "WebFetch", "WebSearch", "Task"]
 
     public nonisolated let kind = AgentKind.claudeCode
 
@@ -26,11 +29,23 @@ public actor ClaudeCodeProvider: AgentProviding {
 
     /// The command line arguments for a request; the prompt goes in on standard input.
     static func arguments(for request: AgentRequest) -> [String] {
+        let allowed: [String]
+        let refused: [String]
+        switch request.access {
+        case .readOnly:
+            allowed = readOnlyTools
+            refused = editingTools + commandTools
+        case .editFiles:
+            allowed = readOnlyTools + editingTools
+            refused = commandTools
+        }
         var arguments = [
             "--print", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--allowedTools", readOnlyTools.joined(separator: ","),
-            "--disallowedTools", refusedTools.joined(separator: ","),
+            "--allowedTools", allowed.joined(separator: ","),
+            "--disallowedTools", refused.joined(separator: ","),
         ]
+        // Edits inside the working directory go through without a prompt nobody would see.
+        if request.access == .editFiles { arguments += ["--permission-mode", "acceptEdits"] }
         if let session = request.resumingSession { arguments += ["--resume", session] }
         return arguments
     }
