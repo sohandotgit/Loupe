@@ -25,4 +25,4 @@ Claude Code works with nothing extra installed, and each run is an ordinary proc
 when its task is cancelled. Codex and opencode get their own providers behind the same protocol;
 ACP can still be one of them. The parser follows a format Claude Code may change, so unknown
 lines are ignored rather than treated as errors, and the user's own Claude Code settings and hooks
-apply to Loupe's runs too.
+apply to Pilcrow's runs too.

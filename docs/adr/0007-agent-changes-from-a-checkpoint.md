@@ -23,7 +23,7 @@ Commit applies the change's binary patch to `HEAD` in a second temporary index, 
 The real index gets the same patch, or the touched paths reset to the new commit if their staged
 content conflicts. Reject restores touched files from the checkpoint tree with `git restore
 --worktree` and deletes files the agent created. A change that edits lines which aren't committed
-yet can't be committed on its own, so Loupe offers Keep instead. One change is open per window at a
+yet can't be committed on its own, so Pilcrow offers Keep instead. One change is open per window at a
 time. The agent may read and edit files but never run commands, so it cannot commit.
 
 Hand edits typed into the diff replace whole lines in the working tree file, only if the file still
@@ -32,6 +32,6 @@ holds those lines as the diff showed them.
 ## Consequences
 
 Commits carry no agent trailers and only the agent's edits. `commit-tree` doesn't run the
-repository's commit hooks, which suits a commit Loupe writes itself but means a pre-commit
+repository's commit hooks, which suits a commit Pilcrow writes itself but means a pre-commit
 formatter won't touch it. Checkpoint trees are unreferenced objects that `git gc` prunes after its
 grace period. Edits the reviewer makes elsewhere while a change is open become part of it.

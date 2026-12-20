@@ -1,4 +1,4 @@
-# Loupe
+# Pilcrow
 
 A native macOS app for reviewing git diffs, with coding agents (Claude Code, Codex, opencode) answering
 questions about a selection or modifying it.
@@ -7,15 +7,15 @@ questions about a selection or modifying it.
 
 - `make setup` installs the git hooks (format, lint, commit-message check). Run once per clone.
 - `make format` formats everything; `make format-check` and `make lint` are what CI runs.
-- `make test-packages` builds every LoupeKit module and runs its tests. Fast; use it while iterating.
+- `make test-packages` builds every PilcrowKit module and runs its tests. Fast; use it while iterating.
 - `make test-app` builds the app and runs its unit tests.
 
 Requires Xcode 27.2 or later (the project uses the JSON `project.xcproj` format). Minimum macOS is 26.
 
 ## Layout
 
-- `Loupe/` is the app target: `@main`, windows, menus and dependency wiring only.
-- `Packages/LoupeKit` holds everything else as small library targets, in three layers:
+- `Pilcrow/` is the app target: `@main`, windows, menus and dependency wiring only.
+- `Packages/PilcrowKit` holds everything else as small library targets, in three layers:
   - Core (Foundation only): `DiffModel`, `GitKit`, `Highlighting`, `AgentKit`, `ChangeBrief`, `Persistence`
   - UI: `DesignSystem`, `DiffTextView` (AppKit TextKit 2)
   - Features: `DiffFeature`, `ReviewFeature`, `OnboardingFeature`, `SettingsFeature`
