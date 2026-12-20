@@ -1,0 +1,167 @@
+name: Release
+
+# A version tag (v0.1.0, or v0.2.0-beta.1 for a prerelease) builds Loupe.dmg and publishes it as a
+# GitHub Release on the public site repository, because this repository is private. The site's
+# download button links to the latest release there.
+#
+# Pull requests that change the release pipeline build the DMG without publishing it, and keep it
+# as a workflow artifact.
+#
+# Secrets:
+#   SITE_RELEASE_TOKEN                  fine-grained token with Contents: read and write on the
+#                                       site repository. Needed to publish.
+#   DEVELOPER_ID_CERTIFICATE            optional: base64 of the Developer ID Application .p12.
+#   DEVELOPER_ID_CERTIFICATE_PASSWORD   optional: its password.
+#   NOTARY_KEY                          optional: App Store Connect API key (.p8 contents).
+#   NOTARY_KEY_ID, NOTARY_ISSUER_ID     optional: that key's ID and issuer ID.
+# Without the Developer ID secrets the app is ad-hoc signed, and the release notes tell people how
+# to open it the first time. Adding them switches to signed, notarized builds with no other change.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  XCODE_VERSION: "27.3"
+  SITE_REPOSITORY: sohandotgit/loupe-site
+
+jobs:
+  build:
+    name: Build DMG
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_ID_CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+      DEVELOPER_ID_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+      NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      signed: ${{ steps.signing.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - name: Work out the version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+(\.[0-9]+)?)(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not a version like v0.1.0 or v0.2.0-beta.1"
+              exit 1
+            fi
+            version="${GITHUB_REF_NAME#v}"
+            marketing="${BASH_REMATCH[1]}"
+            prerelease=$([[ -n "${BASH_REMATCH[3]}" ]] && echo true || echo false)
+          else
+            version="0.0.0-dev.${GITHUB_RUN_NUMBER}"
+            marketing="0.0.0"
+            prerelease=true
+          fi
+          {
+            echo "version=$version"
+            echo "marketing=$marketing"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Loupe $version (CFBundleShortVersionString $marketing, build $GITHUB_RUN_NUMBER)"
+
+      - name: Set up signing
+        id: signing
+        run: |
+          if [ -n "$DEVELOPER_ID_CERTIFICATE" ]; then
+            identity=$(scripts/release/import-certificate.sh | tail -n 1)
+            echo "DEVELOPER_ID_IDENTITY=$identity" >> "$GITHUB_ENV"
+            if [ -n "$NOTARY_KEY" ]; then
+              key="$RUNNER_TEMP/notary-key.p8"
+              printf '%s' "$NOTARY_KEY" > "$key"
+              echo "NOTARY_KEY_PATH=$key" >> "$GITHUB_ENV"
+            fi
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Developer ID secrets: the app will be ad-hoc signed."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and package
+        run: |
+          scripts/release/build-dmg.sh \
+            "${{ steps.version.outputs.marketing }}" "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/release"
+
+      - name: Check the DMG
+        run: |
+          dmg="$RUNNER_TEMP/release/Loupe.dmg"
+          hdiutil verify "$dmg"
+          mount=$(mktemp -d)
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount" > /dev/null
+          trap 'hdiutil detach "$mount" > /dev/null' EXIT
+          test -L "$mount/Applications"
+          codesign --verify --strict --deep --verbose=2 "$mount/Loupe.app"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$mount/Loupe.app/Contents/Info.plist"
+
+      - name: Write release notes
+        run: |
+          scripts/release/release-notes.sh "${{ steps.version.outputs.version }}" \
+            "${{ steps.signing.outputs.signed }}" "$RUNNER_TEMP/release/Loupe.dmg.sha256" \
+            > "$RUNNER_TEMP/release/notes.md"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Loupe-${{ steps.version.outputs.version }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/notary-key.p8"
+          if [ -f "$RUNNER_TEMP/release.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/release.keychain-db"
+          fi
+
+  publish:
+    name: Publish to the site repository
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Loupe-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.SITE_RELEASE_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::SITE_RELEASE_TOKEN is not set, so the release can't be published to $SITE_REPOSITORY."
+            exit 1
+          fi
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          gh release create "$TAG" \
+            --repo "$SITE_REPOSITORY" \
+            --title "Loupe $VERSION" \
+            --notes-file release/notes.md \
+            "${flags[@]}" \
+            release/Loupe.dmg release/Loupe.dmg.sha256

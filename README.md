@@ -10,3 +10,12 @@ the lines you select.
 3. Build and run the `Loupe` scheme.
 
 See [CLAUDE.md](CLAUDE.md) for the module layout and conventions, and [docs/adr](docs/adr) for decisions.
+
+## Releasing
+
+Push a version tag, for example `git tag v0.1.0 && git push origin v0.1.0`. The Release workflow
+builds `Loupe.dmg` and publishes it on the public `sohandotgit/loupe-site` repository, where the
+website's download button points. It needs the `SITE_RELEASE_TOKEN` secret; Developer ID signing
+and notarization switch on when their secrets are added. See
+[ADR 0006](docs/adr/0006-release-from-the-public-site-repository.md) and
+`.github/workflows/release.yml`.
