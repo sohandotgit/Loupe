@@ -1,11 +1,13 @@
 import DesignSystem
 import DiffModel
 import DiffTextView
+import ReviewFeature
 import SwiftUI
 
 /// The main area: the selected file's diff in a rounded card, or a message saying why there's none.
 struct DiffDetail: View {
     let model: DiffScreenModel
+    let review: ReviewModel
     let openRepository: () -> Void
 
     var body: some View {
@@ -56,7 +58,7 @@ struct DiffDetail: View {
                 }
             } else if let file = model.selectedFile {
                 FileCard(
-                    file: file, document: model.document,
+                    file: file, document: model.document, review: review,
                     isViewed: Binding(
                         get: { model.viewedFileIDs.contains(file.id) },
                         set: { model.setViewed($0, fileID: file.id) }))
@@ -98,6 +100,7 @@ struct ReadingChanges: View {
 struct FileCard: View {
     let file: FileDiff
     let document: SideBySideDocument?
+    let review: ReviewModel
     @Binding var isViewed: Bool
 
     var body: some View {
@@ -159,7 +162,14 @@ struct FileCard: View {
             message(emptyMessage, systemImage: "doc")
         case .text:
             if let document, document.file.id == file.id {
-                SideBySideDiff(document: document)
+                SideBySideDiff(
+                    document: document,
+                    selection: review.selection,
+                    onSelect: review.select,
+                    accessoryPlacement: review.accessoryPlacement
+                ) {
+                    SelectionComposer(review: review, document: document)
+                }
             } else {
                 ProgressView()
             }

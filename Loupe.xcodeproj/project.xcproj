@@ -48,6 +48,12 @@
         }, {
           "product-name": "GitKit",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "ReviewFeature",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "AgentKit",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {

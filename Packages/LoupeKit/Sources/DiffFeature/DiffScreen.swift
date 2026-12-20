@@ -1,6 +1,8 @@
 import AppKit
 import Combine
 import DesignSystem
+import DiffModel
+import ReviewFeature
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -20,7 +22,10 @@ public struct DiffScreen: View {
     static let moonSize = CGSize(width: 540, height: 140)
 
     private let model: DiffScreenModel
+    private let review: ReviewModel
     @State private var isSidebarVisible = true
+    /// A thread's lines to select once their file's diff is on screen.
+    @State private var pendingReveal: DiffAnchor?
     /// Whether the thread shows alongside a diff.
     @State private var isInspectorPresented = true
     /// Whether the thread was asked for while no diff is on screen, until a diff shows.
@@ -28,8 +33,9 @@ public struct DiffScreen: View {
     @State private var isImporterPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(model: DiffScreenModel) {
+    public init(model: DiffScreenModel, review: ReviewModel) {
         self.model = model
+        self.review = review
     }
 
     private var hasRepository: Bool { model.repository != nil }
@@ -46,10 +52,10 @@ public struct DiffScreen: View {
                     .frame(width: Self.sidebarWidth)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            DiffDetail(model: model, openRepository: { isImporterPresented = true })
+            DiffDetail(model: model, review: review, openRepository: { isImporterPresented = true })
                 .frame(maxWidth: .infinity)
             if showsThread {
-                ThreadInspector()
+                ThreadPanel(review: review, reveal: reveal)
                     .frame(width: Self.threadWidth)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
@@ -67,6 +73,14 @@ public struct DiffScreen: View {
         .onChange(of: hasDiff) { _, hasDiff in
             if hasDiff { revealsThreadWithoutDiff = false }
         }
+        .onChange(of: model.repository, initial: true) { _, repository in
+            review.setRepository(repository?.rootURL)
+        }
+        .onChange(of: model.selectedFileID) { _, fileID in
+            // A selection belongs to one file's lines, unless a thread is bringing its own file up.
+            if pendingReveal?.path != fileID { review.clearSelection() }
+        }
+        .onChange(of: model.document?.id) { applyPendingReveal() }
         .navigationTitle(model.title)
         // The sidebar's header names the repository and branches; the toolbar repeats them only while it's hidden.
         .navigationSubtitle(showsSidebar ? "" : model.subtitle)
@@ -85,6 +99,22 @@ public struct DiffScreen: View {
             // Coming back from an editor or terminal is when changes appear.
             model.refresh()
         }
+    }
+
+    /// Brings up a thread's file and selects the lines it's about.
+    private func reveal(_ anchor: DiffAnchor) {
+        guard model.snapshot?.files.contains(where: { $0.id == anchor.path }) == true else { return }
+        pendingReveal = anchor
+        model.select(fileID: anchor.path)
+        applyPendingReveal()
+    }
+
+    private func applyPendingReveal() {
+        guard let anchor = pendingReveal, let document = model.document, document.file.id == anchor.path else {
+            return
+        }
+        pendingReveal = nil
+        if let selection = document.selection(for: anchor) { review.show(selection) }
     }
 
     @ToolbarContentBuilder
@@ -126,6 +156,6 @@ public struct DiffScreen: View {
 #Preview {
     let model = DiffScreenModel(git: PreviewGitService())
     model.open(URL(fileURLWithPath: "/tmp/orbit"))
-    return DiffScreen(model: model)
+    return DiffScreen(model: model, review: ReviewModel(agent: PreviewAgent()))
         .frame(width: 1200, height: 760)
 }

@@ -1,15 +1,19 @@
+import AgentKit
 import DiffFeature
 import GitKit
+import ReviewFeature
 import SwiftUI
 
 @main
 struct LoupeApp: App {
     /// Shared by every window; git calls are independent, so one service is enough.
     private let git = GitService()
+    /// Shared too: it finds the agent's executable once, and each run is its own process.
+    private let agent = ClaudeCodeProvider()
 
     var body: some Scene {
         WindowGroup {
-            ReviewWindow(git: git)
+            ReviewWindow(git: git, agent: agent)
         }
         .defaultSize(width: 1440, height: 900)
     }
@@ -18,14 +22,16 @@ struct LoupeApp: App {
 /// One window's model, built here so services are wired in one place.
 private struct ReviewWindow: View {
     @State private var model: DiffScreenModel
+    @State private var review: ReviewModel
     @AppStorage("lastRepositoryPath") private var lastRepositoryPath = ""
 
-    init(git: any GitServicing) {
+    init(git: any GitServicing, agent: any AgentProviding) {
         _model = State(initialValue: DiffScreenModel(git: git))
+        _review = State(initialValue: ReviewModel(agent: agent))
     }
 
     var body: some View {
-        DiffScreen(model: model)
+        DiffScreen(model: model, review: review)
             .task {
                 guard model.repository == nil, !lastRepositoryPath.isEmpty else { return }
                 model.open(URL(fileURLWithPath: lastRepositoryPath, isDirectory: true))
