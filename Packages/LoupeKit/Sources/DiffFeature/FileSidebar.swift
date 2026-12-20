@@ -2,7 +2,7 @@ import DesignSystem
 import DiffModel
 import SwiftUI
 
-/// The left column: the repository, what it's compared with, review progress, and the changed files by folder.
+/// The left side, on the window's ground: the repository, what it's compared with, review progress, and the changed files by folder.
 struct FileSidebar: View {
     let model: DiffScreenModel
     let openRepository: () -> Void
@@ -30,12 +30,8 @@ struct FileSidebar: View {
                 }
             }
         }
+        .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
-        .background(alignment: .bottomLeading) {
-            // The one texture in the app: a moon rising low in the sidebar, under the files.
-            CraterField()
-                .frame(height: 140)
-        }
         .safeAreaInset(edge: .top, spacing: 0) {
             if model.repository != nil { header }
         }
