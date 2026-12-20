@@ -47,14 +47,16 @@ extension CodeTextView.Coordinator {
         textView.typingAttributes[.foregroundColor] = Palette.text
     }
 
-    /// Shows the system's completion list once a name is two characters long and the file has
-    /// names that continue it.
+    /// Shows the system's completion list once a name is two characters long, the caret is at its
+    /// end, and the file has names that continue it.
     func suggestCompletions(in textView: NSTextView) {
         guard let textView = textView as? CodeTextView.SavingTextView, !textView.isCompleting,
-            textView.hasMarkedText() == false
+            !textView.isInsertingCompletion, textView.hasMarkedText() == false
         else { return }
         let range = textView.rangeForUserCompletion
-        guard range.location != NSNotFound, range.length >= CompletionIndex.minimumPrefixLength else { return }
+        guard range.location != NSNotFound, range.length >= CompletionIndex.minimumPrefixLength,
+            !Self.continuesName(after: range.upperBound, in: textView.string as NSString)
+        else { return }
         let prefix = (textView.string as NSString).substring(with: range)
         guard !completions(for: prefix, in: textView).isEmpty else { return }
         // After this change has settled, so the list opens on the text as it now is.
@@ -75,8 +77,34 @@ extension CodeTextView.Coordinator {
         return words
     }
 
+    /// Names come from the file and from the editor's text, leaving out the name being typed, so a
+    /// half-typed word is never offered as a suggestion for itself.
     private func completions(for prefix: String, in textView: NSTextView) -> [String] {
         let index = parent.completions ?? CompletionIndex(text: "")
-        return index.completions(for: prefix, alsoIn: textView.string)
+        let text = textView.string as NSString
+        let name = Self.name(around: textView.selectedRange().location, in: text)
+        return index.completions(for: prefix, alsoIn: text.replacingCharacters(in: name, with: " "))
+    }
+
+    /// Whether a name carries on past `location`, so the caret sits inside it rather than at its end.
+    static func continuesName(after location: Int, in text: NSString) -> Bool {
+        guard location < text.length, let scalar = Unicode.Scalar(text.character(at: location)) else {
+            return false
+        }
+        return CompletionIndex.isIdentifier(scalar)
+    }
+
+    /// The whole name the caret at `location` touches, or an empty range there if none.
+    static func name(around location: Int, in text: NSString) -> NSRange {
+        func isName(_ index: Int) -> Bool {
+            guard let scalar = Unicode.Scalar(text.character(at: index)) else { return false }
+            return CompletionIndex.isIdentifier(scalar)
+        }
+        let location = min(max(location, 0), text.length)
+        var start = location
+        while start > 0, isName(start - 1) { start -= 1 }
+        var end = location
+        while end < text.length, isName(end) { end += 1 }
+        return NSRange(location: start, length: end - start)
     }
 }

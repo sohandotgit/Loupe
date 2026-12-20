@@ -73,6 +73,8 @@ struct CodeTextView: NSViewRepresentable {
         var onSave: () -> Void = {}
         /// Whether the system's completion list is showing.
         var isCompleting = false
+        /// Set while a chosen name goes in, so that change doesn't open the list again.
+        var isInsertingCompletion = false
 
         /// A text view set up for code: monospaced, wrapping to its width, with undo and Find.
         static func makeCodeView() -> SavingTextView {
@@ -140,6 +142,8 @@ struct CodeTextView: NSViewRepresentable {
             guard movement == NSTextMovement.return.rawValue || movement == NSTextMovement.tab.rawValue else {
                 return
             }
+            isInsertingCompletion = true
+            defer { isInsertingCompletion = false }
             super.insertCompletion(word, forPartialWordRange: charRange, movement: movement, isFinal: flag)
         }
     }
