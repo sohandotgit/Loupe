@@ -48,4 +48,5 @@ extension PreviewGitService: ChangeTracking, LineEditing {
     func commit(_: WorkingTreeChange, message _: String) async throws(GitError) -> String { "1a2b3c4" }
     func revert(_: WorkingTreeChange) async throws(GitError) {}
     func replace(_: EditableLines, with _: String, in _: Repository) async throws(GitError) {}
+    func contents(of _: String, in _: Repository) async throws(GitError) -> String { "" }
 }

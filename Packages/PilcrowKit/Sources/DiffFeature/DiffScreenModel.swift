@@ -1,6 +1,7 @@
 import DiffModel
 import Foundation
 import GitKit
+import Highlighting
 import Observation
 
 /// State for one review window: the open repository, what it's compared with, and the file on screen.
@@ -36,6 +37,8 @@ public final class DiffScreenModel {
     public private(set) var errorMessage: String?
     public private(set) var selectedFileID: FileDiff.ID?
     public private(set) var document: SideBySideDocument?
+    /// The syntax colours of the file on screen, once they're ready.
+    public internal(set) var highlights: DiffHighlights?
     /// Files the user marked as viewed.
     ///
     /// A file drops out when its diff changes.
@@ -44,12 +47,16 @@ public final class DiffScreenModel {
     public var filterText = ""
 
     private let git: any GitServicing
+    let highlighter: any SyntaxHighlighting
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var documentTask: Task<Void, Never>?
+    @ObservationIgnored var highlightTask: Task<Void, Never>?
     @ObservationIgnored private var documents: [FileDiff.ID: SideBySideDocument] = [:]
+    @ObservationIgnored var highlightsByFile: [FileDiff.ID: DiffHighlights] = [:]
 
-    public init(git: any GitServicing) {
+    public init(git: any GitServicing, highlighter: any SyntaxHighlighting = SyntaxHighlighter()) {
         self.git = git
+        self.highlighter = highlighter
     }
 
     // MARK: Derived state
@@ -156,6 +163,7 @@ public final class DiffScreenModel {
             selectedFileID = nil
             document = nil
             documents = [:]
+            highlightsByFile = [:]
             baseBranch = nil
             mode = .workingTree
             await reload(opened)
@@ -231,6 +239,7 @@ public final class DiffScreenModel {
         let unchanged = loaded.files.filter { file in documents[file.id]?.file == file }
         documents = Dictionary(
             uniqueKeysWithValues: unchanged.compactMap { file in documents[file.id].map { (file.id, $0) } })
+        highlightsByFile = highlightsByFile.filter { id, _ in documents[id] != nil }
         if !loaded.files.contains(where: { $0.id == selectedFileID }) {
             selectedFileID = loaded.files.first?.id
         }
@@ -243,8 +252,11 @@ public final class DiffScreenModel {
         documentTask?.cancel()
         guard let file = selectedFile else {
             document = nil
+            highlightTask?.cancel()
+            highlights = nil
             return
         }
+        highlight(file)
         if let cached = documents[file.id] {
             document = cached
             return

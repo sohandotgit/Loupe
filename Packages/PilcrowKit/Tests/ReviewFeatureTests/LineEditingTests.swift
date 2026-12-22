@@ -3,6 +3,7 @@ import DiffModel
 import DiffTextView
 import Foundation
 import GitKit
+import Highlighting
 import Testing
 
 @testable import ReviewFeature
@@ -59,5 +60,16 @@ struct HandEditingTests {
         model.edit(lines)
         model.select(.lines(7, 8, side: .new), isSelecting: true)
         #expect(model.editing == nil)
+    }
+
+    @Test func editingSuggestsNamesFromTheFileAndKeywords() async throws {
+        let model = model(FakeChanges())
+        model.edit(lines)
+        await model.completionsTask?.value
+        let completions = try #require(model.editCompletions)
+        #expect(completions.completions(for: "tot") == ["totalCount", "totalSum"])
+        #expect(completions.completions(for: "gua").contains("guard"))
+        model.stopEditing()
+        #expect(model.editCompletions == nil)
     }
 }

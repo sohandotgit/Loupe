@@ -22,6 +22,8 @@ public enum GitError: Error, Equatable, Sendable {
     case notText(path: String)
     /// A file couldn't be read or written.
     case couldNotWrite(path: String, reason: String)
+    /// A file in the working tree couldn't be read.
+    case couldNotRead(path: String, reason: String)
 }
 
 extension GitError: LocalizedError {
@@ -48,6 +50,8 @@ extension GitError: LocalizedError {
             "“\((path as NSString).lastPathComponent)” isn’t UTF-8 text, so it can’t be edited here."
         case .couldNotWrite(let path, let reason):
             "“\((path as NSString).lastPathComponent)” couldn’t be saved: \(reason)"
+        case .couldNotRead(let path, let reason):
+            "“\((path as NSString).lastPathComponent)” couldn’t be read: \(reason)"
         }
     }
 }

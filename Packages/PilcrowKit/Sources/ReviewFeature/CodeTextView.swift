@@ -1,11 +1,13 @@
 import AppKit
 import DesignSystem
+import Highlighting
 import SwiftUI
 
-/// A plain-text code editor, numbered with the file's own line numbers.
+/// A code editor, numbered with the file's own line numbers.
 ///
 /// It's monospaced, with undo and none of the smart substitutions that suit prose. Return keeps the
-/// line's indentation.
+/// line's indentation. Code is coloured as it's typed, and names from the file are suggested in the
+/// system's completion list; see the assistance extension.
 struct CodeTextView: NSViewRepresentable {
     static let font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
     static let lineHeight = (font.ascender - font.descender + font.leading).rounded(.up)
@@ -15,6 +17,11 @@ struct CodeTextView: NSViewRepresentable {
     let firstLineNumber: Int
     /// UTF-16 offsets to select when the editor opens; the caret goes to the end when there are none.
     let initialSelection: Range<Int>?
+    /// The code's language, for colour and keywords; `nil` leaves it plain.
+    let language: SyntaxLanguage?
+    let highlighter: any SyntaxHighlighting
+    /// Words to suggest, once they're read from the file.
+    let completions: CompletionIndex?
     let onSave: () -> Void
     let onCancel: () -> Void
 
@@ -30,6 +37,7 @@ struct CodeTextView: NSViewRepresentable {
         scrollView.documentView = textView
         textView.string = text
         textView.delegate = context.coordinator
+        context.coordinator.highlight(textView)
 
         let ruler = LineNumberRuler(textView: textView, firstLineNumber: firstLineNumber)
         scrollView.verticalRulerView = ruler
@@ -57,11 +65,16 @@ struct CodeTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? NSTextView, textView.string != text else { return }
         textView.string = text
         context.coordinator.ruler?.textDidChange()
+        context.coordinator.highlight(textView)
     }
 
     /// Saves on ⌘S itself, since the editor isn't a document window.
     final class SavingTextView: NSTextView {
         var onSave: () -> Void = {}
+        /// Whether the system's completion list is showing.
+        var isCompleting = false
+        /// Set while a chosen name goes in, so that change doesn't open the list again.
+        var isInsertingCompletion = false
 
         /// A text view set up for code: monospaced, wrapping to its width, with undo and Find.
         static func makeCodeView() -> SavingTextView {
@@ -98,11 +111,47 @@ struct CodeTextView: NSViewRepresentable {
             }
             return super.performKeyEquivalent(with: event)
         }
+
+        /// Completes whole names, including underscores and `$`, not just the letters of a word.
+        override var rangeForUserCompletion: NSRange {
+            let caret = selectedRange()
+            guard caret.length == 0 else { return NSRange(location: NSNotFound, length: 0) }
+            let text = string as NSString
+            var start = caret.location
+            while start > 0, let scalar = Unicode.Scalar(text.character(at: start - 1)),
+                CompletionIndex.isIdentifier(scalar)
+            {
+                start -= 1
+            }
+            guard start < caret.location else { return NSRange(location: NSNotFound, length: 0) }
+            return NSRange(location: start, length: caret.location - start)
+        }
+
+        override func complete(_ sender: Any?) {
+            isCompleting = true
+            super.complete(sender)
+        }
+
+        /// Puts a name in only once it's chosen with Return or Tab, never while moving through the list
+        /// or as a side effect of typing on, so code never changes by surprise.
+        override func insertCompletion(
+            _ word: String, forPartialWordRange charRange: NSRange, movement: Int, isFinal flag: Bool
+        ) {
+            guard flag else { return }
+            isCompleting = false
+            guard movement == NSTextMovement.return.rawValue || movement == NSTextMovement.tab.rawValue else {
+                return
+            }
+            isInsertingCompletion = true
+            defer { isInsertingCompletion = false }
+            super.insertCompletion(word, forPartialWordRange: charRange, movement: movement, isFinal: flag)
+        }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: CodeTextView
         weak var ruler: LineNumberRuler?
+        var highlightTask: Task<Void, Never>?
 
         init(_ parent: CodeTextView) {
             self.parent = parent
@@ -112,12 +161,15 @@ struct CodeTextView: NSViewRepresentable {
             guard let textView = notification.object as? NSTextView else { return }
             parent.text = textView.string
             ruler?.textDidChange()
+            highlight(textView)
+            suggestCompletions(in: textView)
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             switch selector {
             case #selector(NSResponder.cancelOperation(_:)), #selector(NSTextView.complete(_:)):
-                // Escape would offer word completions; here it closes the editor.
+                // Escape closes the completion list when it's up; otherwise it closes the editor.
+                if (textView as? SavingTextView)?.isCompleting == true { return false }
                 parent.onCancel()
                 return true
             case #selector(NSResponder.insertNewline(_:)):
@@ -136,94 +188,6 @@ struct CodeTextView: NSViewRepresentable {
             let line = string.lineRange(for: NSRange(location: range.location, length: 0))
             let head = string.substring(with: NSRange(location: line.location, length: range.location - line.location))
             return String(head.prefix { $0 == " " || $0 == "\t" })
-        }
-    }
-}
-
-/// The editor's gutter: each line's number in the file, beside the first row it wraps onto.
-final class LineNumberRuler: NSRulerView {
-    private weak var textView: NSTextView?
-    private let firstLineNumber: Int
-    private let attributes: [NSAttributedString.Key: Any] = [
-        .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular),
-        .foregroundColor: Palette.tertiaryText,
-    ]
-
-    init(textView: NSTextView, firstLineNumber: Int) {
-        self.textView = textView
-        self.firstLineNumber = firstLineNumber
-        super.init(scrollView: textView.enclosingScrollView, orientation: .verticalRuler)
-        clientView = textView
-        updateThickness()
-        // Scrolling moves the lines under the numbers.
-        if let clipView = scrollView?.contentView {
-            clipView.postsBoundsChangedNotifications = true
-            NotificationCenter.default.addObserver(
-                self, selector: #selector(clipViewDidScroll), name: NSView.boundsDidChangeNotification, object: clipView
-            )
-        }
-    }
-
-    @objc private func clipViewDidScroll(_: Notification) {
-        needsDisplay = true
-    }
-
-    @available(*, unavailable)
-    required init(coder _: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override var isFlipped: Bool { true }
-
-    /// Redraws the numbers after an edit, widening the gutter if a number has grown a digit.
-    func textDidChange() {
-        updateThickness()
-        needsDisplay = true
-    }
-
-    /// Wide enough for the largest number, so the code doesn't shift as lines are added.
-    private func updateThickness() {
-        let lineCount = (textView?.string.utf8.count { $0 == UInt8(ascii: "\n") } ?? 0) + 1
-        let digits = max(String(firstLineNumber + lineCount - 1).count, 3)
-        let thickness = CGFloat(digits) * 7 + 24
-        if ruleThickness != thickness { ruleThickness = thickness }
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        // No background or edge: the numbers sit on the card like the diff's.
-        drawHashMarksAndLabels(in: dirtyRect)
-    }
-
-    override func drawHashMarksAndLabels(in _: NSRect) {
-        guard let textView, let layoutManager = textView.textLayoutManager,
-            let contentManager = layoutManager.textContentManager
-        else { return }
-        let visible = textView.visibleRect
-        let origin = textView.textContainerOrigin
-        let text = textView.string as NSString
-        var number = firstLineNumber
-        var lastParagraphStart = -1
-        let documentStart = layoutManager.documentRange.location
-        layoutManager.enumerateTextLayoutFragments(from: documentStart, options: [.ensuresLayout]) { fragment in
-            let frame = fragment.layoutFragmentFrame
-            if frame.minY + origin.y > visible.maxY { return false }
-            let start = contentManager.offset(from: documentStart, to: fragment.rangeInElement.location)
-            // Count the lines between paragraphs, in case a fragment holds more than one.
-            if lastParagraphStart >= 0 {
-                let between = NSRange(location: lastParagraphStart, length: start - lastParagraphStart)
-                number += text.substring(with: between).utf16.count { $0 == 10 }
-            }
-            lastParagraphStart = start
-            if frame.maxY + origin.y >= visible.minY {
-                let label = String(number) as NSString
-                let size = label.size(withAttributes: attributes)
-                let firstLineHeight = fragment.textLineFragments.first?.typographicBounds.height ?? frame.height
-                let top = convert(NSPoint(x: 0, y: frame.minY + origin.y), from: textView).y
-                label.draw(
-                    at: NSPoint(x: ruleThickness - size.width - 10, y: top + (firstLineHeight - size.height) / 2),
-                    withAttributes: attributes)
-            }
-            return true
         }
     }
 }
